@@ -1,0 +1,32 @@
+CAI "TAO DIEM NHAN DIEN THONG MINH" V20 SANG MAY KHAC
+=====================================================
+
+Yeu cau: CorelDRAW 2022 (hoac ban co VBA, GMS 64-bit). May cat decal dung SignWorkPro.
+
+BUOC 1 - Chep file
+  1. Dong CorelDRAW.
+  2. Bam dup file CAI_DAT.bat. No chep:
+       OngVietQR4Marks.gms  va  cac file ovqr_*.ico
+     vao thu muc:
+       %APPDATA%\Corel\CorelDRAW Graphics Suite 2022\Draw\GMS
+  (Neu bat bao khong tim thay: tu chep tay cac file do vao thu muc GMS.)
+
+BUOC 2 - Mo form
+  1. Mo CorelDRAW.
+  2. Tools > Scripts > Run Script.
+  3. Muc "Macros in" chon: OngVietQR4Marks
+  4. Go ten macro:  Module1.QR4Marks_Show_V20   roi bam Run.
+  (Form da co san trong file .gms, khong can dung lai.)
+
+BUOC 3 - Thanh cong cu co icon (tuy chon)
+  Lam nhu buoc 2 nhung go:  Module1.QR4Marks_AddToolbar_V20
+  Keo thanh "OngViet QR4Marks" len thanh thuoc tinh neu muon.
+
+LUU Y
+  - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.
+  - Muon xuat PLT dung dinh dang may cat: tick "PLT may cat decal (SignWorkPro)".
+  - Neu Corel hoi ve macro: chon cho phep chay macro / tin cay.
+  - File "..._nguon.bas" la ma nguon du phong. Neu .gms khong chay tren ban Corel khac:
+      VBA Editor (Tools > Scripts > Script Editor) > chuot phai du an OngVietQR4Marks
+      > Import File > chon file .bas > Debug > Compile > luu.
+      Sau do chay Module1.QR4Marks_SetupUI_V20 (Tools > Scripts > Run Script) de dung lai form.

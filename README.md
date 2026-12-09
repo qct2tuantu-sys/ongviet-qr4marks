@@ -1,0 +1,17 @@
+# ongviet-qr4marks
+
+Macro CorelDRAW 2022 (VBA) "Tạo điểm nhận diện thông minh" V20 — Quảng cáo và nội thất Ong Việt.
+
+Chức năng:
+- QR vector, 4 điểm nhận diện tròn (mark), mũi tên tam giác định vị (chỉ khi tạo mark).
+- Mã vạch máy cắt decal (SWPBarCode, SignWorkPro), ô Mã ngẫu nhiên.
+- Xuất PLT đúng định dạng máy cắt decal (SignWorkPro "Save"), có tùy chọn ghi số mã vạch, bỏ mũi tên định vị.
+- Đường may nét đứt: đổi vector đang chọn thành các nét cắt rời (nét liền / hở, mm).
+
+Cấu trúc:
+- `src/Tao_Diem_Nhan_Dien_Thong_Minh_V20.bas` — mã nguồn (nhập vào dự án GMS `OngVietQR4Marks`).
+- `installer/` — `OngVietQR4Marks.gms` + icon + `CAI_DAT.bat` + `HUONG_DAN.txt` để cài sang máy khác.
+- `tools/swp_convert.py` — bộ chuyển HPGL Corel → định dạng SignWorkPro (tham chiếu).
+
+Tình trạng kiểm tra: đường may mới thử trên một hình elip; xuất PLT chưa thử trên máy cắt thật;
+hằng số căn tọa độ PLT (16 / 33) suy từ một job mẫu.
