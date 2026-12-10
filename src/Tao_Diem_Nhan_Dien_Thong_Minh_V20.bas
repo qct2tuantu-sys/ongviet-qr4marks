@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool10"
+Private Const FORM_NAME_V20 As String = "frmOVTool11"
+Private Const FORM_NAME_OLD10_V20 As String = "frmOVTool10"
 Private Const FORM_NAME_OLD9_V20 As String = "frmOVTool9"
 Private Const FORM_NAME_OLD4_V20 As String = "frmOVTool4"
 Private Const FORM_NAME_OLD5_V20 As String = "frmOVTool5"
@@ -56,7 +57,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.7 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.8 - Hotline: 039 2828 211"
 End Function
 
 
@@ -852,10 +853,25 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     Set ef = doc.ExportEx(rawPath, cdrPLT, cdrSelection)
     ef.Finish
 
-    If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
+    Dim nConv As Long
+    Dim passCol As Collection
+    Set passCol = New Collection
+    nConv = 0
+    If midOn And nativeMode Then
+        For Each ps In sel
+            QR4Marks_FindPassRecursive_V20 ps, passCol
+        Next ps
+        nConv = passCol.Count
+    End If
 
-    If nativeMode Then
-        QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value)
+    If nConv >= 2 Then
+        ' V20.8: chia pass -> PLT bang tai (noi tiep cac dai) + penfile.txt
+        QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv
+    Else
+        If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
+        If nativeMode Then
+            QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value)
+        End If
     End If
 
     If qrHidden Then
@@ -2555,6 +2571,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD7_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD8_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD9_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD10_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -3535,3 +3552,380 @@ Private Sub QR4Marks_FindPassRecursive_V20(ByVal shp As Shape, ByRef col As Coll
         Next s
     End If
 End Sub
+
+' ============================================================
+' V20.8: PLT BANG TAI (chia pass) - xuat tung dai (pass) noi tiep
+' Quy tac suy ra tu file mau test_ban_tai.plt + penfile.txt, da doi chieu
+' tung byte (tai tao lai dung file mau):
+'   - Khung trong = bao cua duong cat + mark/cham pass; khung ngoai = khung trong +- 480 (mo rong them neu co tam giac huong).
+'   - Sx = ymax_ngoai - Hy ; Sy = Hx - xmin_ngoai.
+'   - Chieu dai L chia n dai (n = so pass): dai dau = L \ n,
+'     cac dai sau them 1 neu con du. Moi dai: "U0,0 I<rong>,<cao> GQ;GP;",
+'     ket thuc "U<dai dau>,0 GE; @ GR<dai dau>;", dai dau them GF0,0; GB....
+'   - Duong cat bi cat tai ranh gioi dai, tach thanh duong con moi (M ... K ...).
+' ============================================================
+Private Sub QR4Marks_ConvPush_V20(sx() As Long, sy() As Long, ByRef sc As Long, ByVal x As Long, ByVal y As Long)
+    If sc > 0 Then
+        If sx(sc - 1) = x And sy(sc - 1) = y Then Exit Sub
+    End If
+    sx(sc) = x: sy(sc) = y
+    sc = sc + 1
+End Sub
+
+Private Sub QR4Marks_ConvFlush_V20(sx() As Long, sy() As Long, ByRef sc As Long, ByVal off As Long, ByRef out As String)
+    Dim k As Long
+    Dim s As String
+    If sc >= 2 Then
+        s = "M" & CStr(sx(0) - off) & "," & CStr(sy(0)) & " K"
+        For k = 1 To sc - 1
+            If k > 1 Then s = s & ","
+            s = s & CStr(sx(k) - off) & "," & CStr(sy(k))
+        Next k
+        If Len(out) > 0 Then out = out & " "
+        out = out & s
+    End If
+    sc = 0
+End Sub
+
+' Cat 1 duong (gx,gy) i0..i1 theo dai a<=x<=b, them vao out (toa do dai = x - a).
+Private Sub QR4Marks_ConvClip_V20(gx() As Long, gy() As Long, ByVal i0 As Long, ByVal i1 As Long, _
+                                  ByVal a As Long, ByVal b As Long, ByRef out As String)
+    Dim sx() As Long, sy() As Long, sc As Long
+    Dim i As Long
+    Dim x0 As Double, y0 As Double, x1 As Double, y1 As Double
+    Dim t0 As Double, t1 As Double, lo As Double, hi As Double
+    Dim tmp As Double
+    Dim pax As Long, pay As Long, pbx As Long, pby As Long
+    Dim fwd As Boolean
+
+    ReDim sx(0 To 2 * (i1 - i0) + 6)
+    ReDim sy(0 To 2 * (i1 - i0) + 6)
+    sc = 0
+
+    For i = i0 To i1 - 1
+        x0 = gx(i): y0 = gy(i): x1 = gx(i + 1): y1 = gy(i + 1)
+        If gx(i) = gx(i + 1) Then
+            If gx(i) >= a And gx(i) <= b Then
+                QR4Marks_ConvPush_V20 sx, sy, sc, gx(i), gy(i)
+                QR4Marks_ConvPush_V20 sx, sy, sc, gx(i + 1), gy(i + 1)
+            Else
+                QR4Marks_ConvFlush_V20 sx, sy, sc, a, out
+            End If
+        Else
+            t0 = (a - x0) / (x1 - x0)
+            t1 = (b - x0) / (x1 - x0)
+            If t0 < t1 Then
+                lo = t0: hi = t1
+            Else
+                lo = t1: hi = t0
+            End If
+            If lo < 0 Then lo = 0
+            If hi > 1 Then hi = 1
+            If lo > hi Then
+                QR4Marks_ConvFlush_V20 sx, sy, sc, a, out
+            Else
+                fwd = (gx(i) < gx(i + 1))
+                If lo <= 0 Then
+                    pax = gx(i): pay = gy(i)
+                ElseIf lo >= 1 Then
+                    pax = gx(i + 1): pay = gy(i + 1)
+                Else
+                    If fwd Then pax = a Else pax = b
+                    pay = CLng(Int(y0 + (y1 - y0) * (pax - x0) / (x1 - x0) + 0.000000001))
+                End If
+                If hi <= 0 Then
+                    pbx = gx(i): pby = gy(i)
+                ElseIf hi >= 1 Then
+                    pbx = gx(i + 1): pby = gy(i + 1)
+                Else
+                    If fwd Then pbx = b Else pbx = a
+                    pby = CLng(Int(y0 + (y1 - y0) * (pbx - x0) / (x1 - x0) + 0.000000001))
+                End If
+                If lo > 0 Then QR4Marks_ConvFlush_V20 sx, sy, sc, a, out
+                QR4Marks_ConvPush_V20 sx, sy, sc, pax, pay
+                QR4Marks_ConvPush_V20 sx, sy, sc, pbx, pby
+                If hi < 1 Then QR4Marks_ConvFlush_V20 sx, sy, sc, a, out
+            End If
+        End If
+    Next i
+    QR4Marks_ConvFlush_V20 sx, sy, sc, a, out
+End Sub
+
+Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath As String, ByVal folderPath As String, _
+                                        ByVal bc As Long, ByVal skipArrow As Boolean, ByVal nStrips As Long)
+    Const FRAME_PAD As Long = 0
+    Const PAGE_MARGIN As Long = 480
+
+    Dim ff As Integer
+    Dim hp As String
+    Dim cmds() As String, tk() As String, v() As Long
+    Dim i As Long, j As Long, k As Long
+    Dim c As String, rest As String
+    Dim pen As Long, isOpen As Boolean
+    Dim px() As Long, py() As Long
+    Dim ps() As Long, pe() As Long, pp() As Long
+    Dim kind() As Long      ' 1 = cat, 2 = mark tron, 3 = mui ten
+    Dim np As Long, nPt As Long, nv As Long
+    Dim xMin As Long, xMax As Long, yMin As Long, yMax As Long
+    Dim fx0 As Long, fx1 As Long, fy0 As Long, fy1 As Long, haveF As Boolean
+    Dim ax0 As Long, ax1 As Long, ay0 As Long, ay1 As Long, haveA As Boolean
+    Dim ox0 As Long, ox1 As Long, oy0 As Long, oy1 As Long
+    Dim hH As Long, ll As Long
+    Dim baseW As Long, remN As Long
+    Dim widths() As Long, bnd() As Long
+    Dim gx() As Long, gy() As Long
+    Dim pgs() As Long, pge() As Long, ngp As Long, ngn As Long
+    Dim dotX() As Long, dotY() As Long, nDot As Long
+    Dim out As String, strip As String
+    Dim pen_txt As String
+
+    On Error GoTo EH
+
+    ff = FreeFile
+    Open rawPath For Binary Access Read As #ff
+    hp = Space$(LOF(ff))
+    Get #ff, , hp
+    Close #ff
+    On Error Resume Next
+    Kill rawPath
+    On Error GoTo EH
+
+    hp = Replace(hp, vbCr, "")
+    hp = Replace(hp, vbLf, "")
+    cmds = Split(hp, ";")
+
+    ReDim px(0 To 1000): ReDim py(0 To 1000)
+    ReDim ps(0 To 100): ReDim pe(0 To 100): ReDim pp(0 To 100)
+    np = 0: nPt = 0: pen = 1: isOpen = False
+
+    For i = LBound(cmds) To UBound(cmds)
+        c = UCase$(Left$(Trim$(cmds(i)), 2))
+        rest = Trim$(Mid$(Trim$(cmds(i)), 3))
+        If c = "SP" Then
+            pen = CLng(Val(rest))
+            isOpen = False
+        ElseIf c = "PU" Or c = "PD" Then
+            rest = Replace(rest, ",", " ")
+            tk = Split(rest, " ")
+            nv = 0
+            ReDim v(0 To UBound(tk) + 1)
+            For j = 0 To UBound(tk)
+                If Len(tk(j)) > 0 Then
+                    v(nv) = CLng(Val(tk(j)))
+                    nv = nv + 1
+                End If
+            Next j
+            If c = "PU" Then
+                isOpen = False
+                If nv >= 2 Then
+                    If np > UBound(ps) Then
+                        ReDim Preserve ps(0 To np * 2): ReDim Preserve pe(0 To np * 2): ReDim Preserve pp(0 To np * 2)
+                    End If
+                    If nPt + 1 > UBound(px) Then
+                        ReDim Preserve px(0 To nPt * 2 + 2): ReDim Preserve py(0 To nPt * 2 + 2)
+                    End If
+                    ps(np) = nPt: pp(np) = pen
+                    px(nPt) = v(nv - 2): py(nPt) = v(nv - 1)
+                    nPt = nPt + 1
+                    pe(np) = nPt - 1
+                    np = np + 1
+                    isOpen = True
+                End If
+            ElseIf isOpen Then
+                For k = 0 To nv - 2 Step 2
+                    If nPt + 1 > UBound(px) Then
+                        ReDim Preserve px(0 To nPt * 2 + 2): ReDim Preserve py(0 To nPt * 2 + 2)
+                    End If
+                    px(nPt) = v(k): py(nPt) = v(k + 1)
+                    nPt = nPt + 1
+                Next k
+                pe(np - 1) = nPt - 1
+            End If
+        End If
+    Next i
+
+    ' ---- phan loai duong: cat / mark tron / mui ten ----
+    ReDim kind(0 To np)
+    ReDim dotX(0 To np): ReDim dotY(0 To np)
+    nDot = 0
+    For i = 0 To np - 1
+        kind(i) = 0
+        If pe(i) > ps(i) Then
+            xMin = px(ps(i)): xMax = xMin: yMin = py(ps(i)): yMax = yMin
+            For k = ps(i) To pe(i)
+                If px(k) < xMin Then xMin = px(k)
+                If px(k) > xMax Then xMax = px(k)
+                If py(k) < yMin Then yMin = py(k)
+                If py(k) > yMax Then yMax = py(k)
+            Next k
+            If pp(i) <> 8 Then
+                kind(i) = 1
+            ElseIf pe(i) - ps(i) + 1 >= 12 And px(ps(i)) = px(pe(i)) And py(ps(i)) = py(pe(i)) _
+                   And Abs((xMax - xMin) - (yMax - yMin)) <= 2 Then
+                kind(i) = 2
+                dotX(nDot) = (xMin + xMax) \ 2: dotY(nDot) = (yMin + yMax) \ 2
+                nDot = nDot + 1
+            Else
+                kind(i) = 3
+            End If
+            If kind(i) = 1 Or kind(i) = 2 Then
+                If Not haveF Then
+                    fx0 = xMin: fx1 = xMax: fy0 = yMin: fy1 = yMax: haveF = True
+                Else
+                    If xMin < fx0 Then fx0 = xMin
+                    If xMax > fx1 Then fx1 = xMax
+                    If yMin < fy0 Then fy0 = yMin
+                    If yMax > fy1 Then fy1 = yMax
+                End If
+            ElseIf kind(i) = 3 And Not skipArrow Then
+                If Not haveA Then
+                    ax0 = xMin: ax1 = xMax: ay0 = yMin: ay1 = yMax: haveA = True
+                Else
+                    If xMin < ax0 Then ax0 = xMin
+                    If xMax > ax1 Then ax1 = xMax
+                    If yMin < ay0 Then ay0 = yMin
+                    If yMax > ay1 Then ay1 = yMax
+                End If
+            End If
+        End If
+    Next i
+
+    If Not haveF Then
+        Err.Raise vbObjectError + 513, "Conveyor", "Khong co duong cat (SP khac 8) trong vung chon."
+    End If
+
+    ' ---- khung trong (cat) va khung ngoai (trang) ----
+    fx0 = fx0 - FRAME_PAD: fx1 = fx1 + FRAME_PAD
+    fy0 = fy0 - FRAME_PAD: fy1 = fy1 + FRAME_PAD
+    ox0 = fx0: ox1 = fx1: oy0 = fy0: oy1 = fy1
+    If haveA Then
+        If ax0 < ox0 Then ox0 = ax0
+        If ax1 > ox1 Then ox1 = ax1
+        If ay0 < oy0 Then oy0 = ay0
+        If ay1 > oy1 Then oy1 = ay1
+    End If
+    ox0 = ox0 - PAGE_MARGIN: ox1 = ox1 + PAGE_MARGIN
+    oy0 = oy0 - PAGE_MARGIN: oy1 = oy1 + PAGE_MARGIN
+    hH = ox1 - ox0
+    ll = oy1 - oy0
+
+    If nStrips < 2 Then nStrips = 2
+    baseW = ll \ nStrips
+    remN = ll - baseW * nStrips
+    ReDim widths(0 To nStrips - 1)
+    ReDim bnd(0 To nStrips)
+    bnd(0) = 0
+    For k = 0 To nStrips - 1
+        If k < nStrips - remN Then widths(k) = baseW Else widths(k) = baseW + 1
+        bnd(k + 1) = bnd(k) + widths(k)
+    Next k
+
+    ' ---- danh sach duong theo thu tu: cat -> khung trong -> mui ten ----
+    ReDim gx(0 To nPt + 10): ReDim gy(0 To nPt + 10)
+    ReDim pgs(0 To np + 3): ReDim pge(0 To np + 3)
+    ngp = 0: ngn = 0
+    For i = 0 To np - 1
+        If kind(i) = 1 Then
+            pgs(ngp) = ngn
+            For k = ps(i) To pe(i)
+                gx(ngn) = oy1 - py(k): gy(ngn) = px(k) - ox0
+                ngn = ngn + 1
+            Next k
+            pge(ngp) = ngn - 1
+            ngp = ngp + 1
+        End If
+    Next i
+    ' khung trong: (x0,y0)->(x1,y0)->(x1,y1)->(x0,y1)->(x0,y0)
+    pgs(ngp) = ngn
+    gx(ngn) = oy1 - fy0: gy(ngn) = fx0 - ox0: ngn = ngn + 1
+    gx(ngn) = oy1 - fy0: gy(ngn) = fx1 - ox0: ngn = ngn + 1
+    gx(ngn) = oy1 - fy1: gy(ngn) = fx1 - ox0: ngn = ngn + 1
+    gx(ngn) = oy1 - fy1: gy(ngn) = fx0 - ox0: ngn = ngn + 1
+    gx(ngn) = oy1 - fy0: gy(ngn) = fx0 - ox0: ngn = ngn + 1
+    pge(ngp) = ngn - 1
+    ngp = ngp + 1
+    If Not skipArrow Then
+        For i = 0 To np - 1
+            If kind(i) = 3 Then
+                pgs(ngp) = ngn
+                For k = ps(i) To pe(i)
+                    gx(ngn) = oy1 - py(k): gy(ngn) = px(k) - ox0
+                    ngn = ngn + 1
+                Next k
+                pge(ngp) = ngn - 1
+                ngp = ngp + 1
+            End If
+        Next i
+    End If
+
+    ' ---- ghep tung dai ----
+    out = ""
+    For k = 0 To nStrips - 1
+        strip = ""
+        For i = 0 To ngp - 1
+            If pge(i) > pgs(i) Then
+                QR4Marks_ConvClip_V20 gx, gy, pgs(i), pge(i), bnd(k), bnd(k + 1), strip
+            End If
+        Next i
+        If k = 0 Then
+            out = out & "U0,0 I" & CStr(widths(k)) & "," & CStr(hH) & " GF0,0; GB" & Format$(bc, "0000") & _
+                  "; GP; U0,0 D0,0,0,40 U "
+        Else
+            out = out & "U0,0 I" & CStr(widths(k)) & "," & CStr(hH) & " GQ;GP; "
+        End If
+        out = out & strip & " U" & CStr(widths(0)) & ",0 GE; @ GR" & CStr(widths(0)) & ";"
+    Next k
+    out = out & "VM0;"
+
+    ff = FreeFile
+    Open pltPath For Output As #ff
+    Print #ff, out;
+    Close #ff
+
+    ' ---- penfile.txt (HPGL toan bo cong viec, cung cau truc file mau) ----
+    pen_txt = "SP3;" & vbCrLf & "IN;" & vbCrLf
+    For k = 1 To 8
+        pen_txt = pen_txt & "VS32," & CStr(k) & ";" & vbCrLf
+    Next k
+    pen_txt = pen_txt & "WU0;" & vbCrLf
+    For k = 1 To 8
+        pen_txt = pen_txt & "PW0.350," & CStr(k) & ";" & vbCrLf
+    Next k
+    pen_txt = pen_txt & "LT;" & vbCrLf
+    pen_txt = pen_txt & QR4Marks_PenRect_V20(ox0, oy0, ox1, oy1)
+    pen_txt = pen_txt & "SP1;" & vbCrLf & "LT;" & vbCrLf
+    For i = 0 To np - 1
+        If kind(i) = 1 Then pen_txt = pen_txt & QR4Marks_PenPoly_V20(px, py, ps(i), pe(i))
+    Next i
+    pen_txt = pen_txt & "LT;" & vbCrLf
+    pen_txt = pen_txt & QR4Marks_PenRect_V20(fx0, fy0, fx1, fy1)
+    pen_txt = pen_txt & "SP8;" & vbCrLf & "LT;" & vbCrLf
+    If Not skipArrow Then
+        For i = 0 To np - 1
+            If kind(i) = 3 Then pen_txt = pen_txt & QR4Marks_PenPoly_V20(px, py, ps(i), pe(i))
+        Next i
+    End If
+    For k = 0 To nDot - 1
+        pen_txt = pen_txt & "PU" & CStr(dotX(k)) & " " & CStr(dotY(k)) & ";" & vbCrLf
+        pen_txt = pen_txt & "PD" & CStr(dotX(k)) & " " & CStr(dotY(k)) & ";" & vbCrLf
+    Next k
+
+    ff = FreeFile
+    Open folderPath & "penfile.txt" For Output As #ff
+    Print #ff, pen_txt;
+    Close #ff
+    Exit Sub
+
+EH:
+    Err.Raise Err.Number, "Conveyor", Err.Description
+End Sub
+
+Private Function QR4Marks_PenPoly_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long) As String
+    Dim k As Long
+    Dim s As String
+    s = "PU" & CStr(px(a)) & " " & CStr(py(a)) & ";" & vbCrLf
+    For k = a + 1 To b
+        s = s & "PD" & CStr(px(k)) & " " & CStr(py(k)) & ";" & vbCrLf
+    Next k
+    QR4Marks_PenPoly_V20 = s
+End Function

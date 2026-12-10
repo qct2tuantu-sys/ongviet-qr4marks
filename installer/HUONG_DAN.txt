@@ -1,4 +1,4 @@
-PHIEN BAN V20.7 (hien tren tieu de bang)
+PHIEN BAN V20.8 (hien tren tieu de bang)
 
 CAI "TAO DIEM NHAN DIEN THONG MINH" V20 SANG MAY KHAC
 =====================================================
@@ -36,6 +36,15 @@ CHIA PASS THEO SO LUONG HOAC THEO MM (V20.7)
     - Chia theo so luong: nhap so pass ngay o canh (dong bo voi o "Pass" tren cung).
     - Chia theo mm: nhap so mm moi pass (doan cuoi = phan con lai).
   Bang Cai dat co thanh keo doc de xem het.
+
+PLT BANG TAI KHI CHIA PASS (V20.8)
+  Khi vung chon co diem chia pass (da bam "Chia pass") va tick "PLT may cat decal":
+    - File .plt xuat ra dang BANG TAI: chia chieu dai thanh N dai noi tiep (N = so pass),
+      dung dinh dang file mau test_ban_tai.plt (da doi chieu tung byte voi file mau).
+    - penfile.txt sinh cung thu muc theo dung cau truc file mau (khung ngoai, net cat, khung trong,
+      mui ten, tam cac diem tron).
+    - Khung trong = bao cua net cat + cac mark/diem chia pass; khung ngoai = khung trong cong le 12 mm.
+    - Khong co diem chia pass: xuat PLT 1 trang nhu cu.
 
 LUU Y
   - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.
