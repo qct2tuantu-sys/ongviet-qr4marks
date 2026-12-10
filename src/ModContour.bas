@@ -16,6 +16,8 @@ Private Const CT_FORM As String = "frmOVContour1"
 Private Const CT_REF As Long = 400
 Private Const CT_PREV_SIDE As Long = 400
 Private Const CT_FINAL_SIDE As Long = 900
+Private Const CT_CORNER_COS As Double = 0.5   ' goc re > 60 do = goc nhon (giu nhon), con lai bo cong mem
+Private Const CT_BZ_STEPS As Long = 12
 
 Private g_W As Long
 Private g_H As Long
@@ -25,6 +27,10 @@ Private g_BgR As Long, g_BgG As Long, g_BgB As Long
 
 Private g_PX() As Single
 Private g_PY() As Single
+Private g_C1X() As Single
+Private g_C1Y() As Single
+Private g_C2X() As Single
+Private g_C2Y() As Single
 Private g_LS() As Long
 Private g_NL As Long
 Private g_NP As Long
@@ -529,6 +535,10 @@ Private Sub OVC_EmitLoop(ByRef rx() As Single, ByRef ry() As Single, ByVal n As 
     If g_NP + cntK > UBound(g_PX) Then
         ReDim Preserve g_PX(0 To (g_NP + cntK) * 2)
         ReDim Preserve g_PY(0 To (g_NP + cntK) * 2)
+        ReDim Preserve g_C1X(0 To (g_NP + cntK) * 2)
+        ReDim Preserve g_C1Y(0 To (g_NP + cntK) * 2)
+        ReDim Preserve g_C2X(0 To (g_NP + cntK) * 2)
+        ReDim Preserve g_C2Y(0 To (g_NP + cntK) * 2)
     End If
     If g_NL + 2 > UBound(g_LS) Then ReDim Preserve g_LS(0 To (g_NL + 2) * 2)
     For i = 0 To n - 1
@@ -541,6 +551,90 @@ Private Sub OVC_EmitLoop(ByRef rx() As Single, ByRef ry() As Single, ByVal n As 
     g_LS(g_NL) = startIdx
     g_NL = g_NL + 1
     g_LS(g_NL) = g_NP
+    OVC_BuildHandles rx, ry, n, keep, startIdx, cntK
+End Sub
+
+Private Sub OVC_BuildHandles(ByRef rx() As Single, ByRef ry() As Single, ByVal n As Long, ByRef keep() As Byte, _
+                             ByVal st As Long, ByVal m As Long)
+    ' Tinh 2 diem dieu khien Bezier cho tung doan (m diem giu lai, bat dau o g_PX(st)).
+    ' Tiep tuyen lay tu duong vien day (rx/ry) quanh moi dinh -> cong mem, dinh nhon (goc re lon) giu nhon.
+    Dim idx() As Long
+    Dim tx() As Double
+    Dim ty() As Double
+    Dim cor() As Byte
+    Dim i As Long
+    Dim j As Long
+    Dim q As Long
+    Dim gp As Long
+    Dim gn As Long
+    Dim w As Long
+    Dim ia As Long
+    Dim ib As Long
+    Dim ax As Double, ay As Double, bx As Double, byy As Double
+    Dim la As Double, lb As Double
+    Dim L As Double
+    Dim nx As Long
+    Dim ex As Double, ey As Double
+
+    If m < 3 Then Exit Sub
+    ReDim idx(0 To m - 1)
+    ReDim tx(0 To m - 1)
+    ReDim ty(0 To m - 1)
+    ReDim cor(0 To m - 1)
+    q = 0
+    For i = 0 To n - 1
+        If keep(i) = 1 Then idx(q) = i: q = q + 1
+    Next i
+
+    For j = 0 To m - 1
+        If j = 0 Then gp = idx(0) + n - idx(m - 1) Else gp = idx(j) - idx(j - 1)
+        If j = m - 1 Then gn = idx(0) + n - idx(j) Else gn = idx(j + 1) - idx(j)
+        If gp < gn Then w = gp \ 2 Else w = gn \ 2
+        If w < 1 Then w = 1
+        ia = (idx(j) - w + n * 4) Mod n
+        ib = (idx(j) + w) Mod n
+        ax = rx(idx(j)) - rx(ia): ay = ry(idx(j)) - ry(ia)
+        bx = rx(ib) - rx(idx(j)): byy = ry(ib) - ry(idx(j))
+        la = Sqr(ax * ax + ay * ay): lb = Sqr(bx * bx + byy * byy)
+        If la < 0.000001 Or lb < 0.000001 Then
+            cor(j) = 1
+        Else
+            ax = ax / la: ay = ay / la: bx = bx / lb: byy = byy / lb
+            If ax * bx + ay * byy < CT_CORNER_COS Then
+                cor(j) = 1
+            Else
+                tx(j) = ax + bx: ty(j) = ay + byy
+                L = Sqr(tx(j) * tx(j) + ty(j) * ty(j))
+                If L < 0.000001 Then
+                    cor(j) = 1
+                Else
+                    tx(j) = tx(j) / L: ty(j) = ty(j) / L
+                End If
+            End If
+        End If
+    Next j
+
+    For j = 0 To m - 1
+        nx = j + 1
+        If nx >= m Then nx = 0
+        ex = g_PX(st + nx) - g_PX(st + j)
+        ey = g_PY(st + nx) - g_PY(st + j)
+        L = Sqr(ex * ex + ey * ey)
+        If cor(j) = 1 Then
+            g_C1X(st + j) = g_PX(st + j) + ex / 3#
+            g_C1Y(st + j) = g_PY(st + j) + ey / 3#
+        Else
+            g_C1X(st + j) = g_PX(st + j) + tx(j) * L / 3#
+            g_C1Y(st + j) = g_PY(st + j) + ty(j) * L / 3#
+        End If
+        If cor(nx) = 1 Then
+            g_C2X(st + j) = g_PX(st + nx) - ex / 3#
+            g_C2Y(st + j) = g_PY(st + nx) - ey / 3#
+        Else
+            g_C2X(st + j) = g_PX(st + nx) - tx(nx) * L / 3#
+            g_C2Y(st + j) = g_PY(st + nx) - ty(nx) * L / 3#
+        End If
+    Next j
 End Sub
 
 Private Sub OVC_Trace(ByVal smooth As Long, ByVal detail As Long, ByVal sc As Double)
@@ -646,12 +740,16 @@ Private Sub OVC_Trace(ByVal smooth As Long, ByVal detail As Long, ByVal sc As Do
 
     ReDim seen(0 To 2 * pw * ph - 1)
     ReDim g_PX(0 To 4095)
+    ReDim g_C1X(0 To 4095)
+    ReDim g_C1Y(0 To 4095)
+    ReDim g_C2X(0 To 4095)
+    ReDim g_C2Y(0 To 4095)
     ReDim g_PY(0 To 4095)
     ReDim g_LS(0 To 255)
     g_NL = 0
     g_NP = 0
     g_LS(0) = 0
-    eps = 0.15 + (100 - detail) / 100# * 2# * sc
+    eps = (0.15 + (100 - detail) / 100# * 2# * sc) * 0.8
 
     cap = 4095
     ReDim rx(0 To cap)
@@ -788,16 +886,26 @@ Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
         Next x
     Next y
 
+    Dim s As Long
+    Dim tt As Double
+    Dim u1 As Double
+    Dim bx As Double
+    Dim byy As Double
+    Dim nj As Long
     For k = 0 To g_NL - 1
         hdr = g_LS(k)
         For j = g_LS(k) To g_LS(k + 1) - 1
+            If j = g_LS(k + 1) - 1 Then nj = hdr Else nj = j + 1
             xa = CLng(g_PX(j)): ya = CLng(g_PY(j))
-            If j = g_LS(k + 1) - 1 Then
-                xb = CLng(g_PX(hdr)): yb = CLng(g_PY(hdr))
-            Else
-                xb = CLng(g_PX(j + 1)): yb = CLng(g_PY(j + 1))
-            End If
-            OVC_Line buf, xa, ya, xb, yb, stride
+            For s = 1 To CT_BZ_STEPS
+                tt = s / CT_BZ_STEPS
+                u1 = 1# - tt
+                bx = u1 * u1 * u1 * g_PX(j) + 3# * u1 * u1 * tt * g_C1X(j) + 3# * u1 * tt * tt * g_C2X(j) + tt * tt * tt * g_PX(nj)
+                byy = u1 * u1 * u1 * g_PY(j) + 3# * u1 * u1 * tt * g_C1Y(j) + 3# * u1 * tt * tt * g_C2Y(j) + tt * tt * tt * g_PY(nj)
+                xb = CLng(bx): yb = CLng(byy)
+                OVC_Line buf, xa, ya, xb, yb, stride
+                xa = xb: ya = yb
+            Next s
         Next j
     Next k
 
@@ -1142,8 +1250,8 @@ End Sub
 
 Public Sub OVC_Apply(ByVal f As Object)
     Dim doc As Object
-    Dim c As Object
-    Dim sp As Object
+    Dim c As Curve
+    Dim sp As SubPath
     Dim shp As Object
     Dim k As Long
     Dim i As Long
@@ -1162,6 +1270,7 @@ Public Sub OVC_Apply(ByVal f As Object)
     Dim sx As Double
     Dim sy As Double
     Dim lyr As Object
+    Dim nj As Long
 
     On Error GoTo EH
     Set doc = ActiveDocument
@@ -1199,8 +1308,11 @@ Public Sub OVC_Apply(ByVal f As Object)
         i0 = g_LS(k)
         i1 = g_LS(k + 1) - 1
         Set sp = c.CreateSubPath(g_BX + (g_PX(i0) + 0.5) * sx, g_BYTop - (g_PY(i0) + 0.5) * sy)
-        For i = i0 + 1 To i1
-            sp.AppendLineSegment g_BX + (g_PX(i) + 0.5) * sx, g_BYTop - (g_PY(i) + 0.5) * sy
+        For i = i0 To i1
+            If i = i1 Then nj = i0 Else nj = i + 1
+            sp.AppendCurveSegment2 g_BX + (g_PX(nj) + 0.5) * sx, g_BYTop - (g_PY(nj) + 0.5) * sy, _
+                g_BX + (g_C1X(i) + 0.5) * sx, g_BYTop - (g_C1Y(i) + 0.5) * sy, _
+                g_BX + (g_C2X(i) + 0.5) * sx, g_BYTop - (g_C2Y(i) + 0.5) * sy
         Next i
         sp.Closed = True
     Next k

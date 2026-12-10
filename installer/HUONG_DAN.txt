@@ -33,6 +33,7 @@ V20.14 - VIỀN ẢNH (TẠO VECTOR VIỀN TỪ ẢNH BITMAP)
   4. Cách mép (mm): 0 = bám sát ảnh; >0 = nới viền ra ngoài X mm (Contour của Corel).
   5. Tick "Giữ lỗ" nếu muốn giữ các lỗ bên trong; bỏ tick thì lấp hết lỗ.
   6. Bấm "Áp dụng": tạo đường cong đỏ tên VIEN_ANH (không tô, nét 0.1 mm). Bấm "Dò viền" để chạy lại xem trước.
+  Đường viền là các đường cong Bézier mềm (tự giữ góc nhọn ở chỗ gấp khúc > 60°); kéo "Chi tiết" cao hơn để bám sát hơn.
   Lưu ý: chưa có Mask Editor (tô tay vùng giữ/bỏ). Nên dùng ảnh nền sạch (ảnh đơn sắc cho kết quả tốt nhất).
   Có thể chạy riêng không cần mở bảng chính: Tools > Scripts > Run Script > OngVietQR4Marks > ModContour.OVC_Show
 
