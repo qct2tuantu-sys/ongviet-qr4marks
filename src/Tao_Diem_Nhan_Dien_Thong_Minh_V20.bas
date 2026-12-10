@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool14"
+Private Const FORM_NAME_V20 As String = "frmOVTool15"
+Private Const FORM_NAME_OLD14_V20 As String = "frmOVTool14"
 Private Const FORM_NAME_OLD13_V20 As String = "frmOVTool13"
 Private Const FORM_NAME_OLD12_V20 As String = "frmOVTool12"
 Private Const FORM_NAME_OLD10_V20 As String = "frmOVTool10"
@@ -21,6 +22,8 @@ Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
 Private Const UI_H_BAR_V20 As Single = 144
 Private Const UI_H_FULL_V20 As Single = 640
+Private Const UI_H_PV_V20 As Single = 492
+Private Const UI_TOP_BODY_V20 As Single = 98
 Private Const UI_SCROLL_V20 As Single = 836
 Private Const UI_W_BAR_V20 As Single = 472
 Private Const UI_W_PV_V20 As Single = 1100
@@ -95,7 +98,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.11 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.12 - Hotline: 039 2828 211"
 End Function
 
 
@@ -344,35 +347,35 @@ Public Sub QR4Marks_SetupUI_V20()
 
     ' ===== XEM TRUOC (panel ben phai, chi hien khi bam Xem truoc) =====
     stage = "Tao XEM TRUOC"
-    Set ctl = AddTitleV20(des, "lblPvTitle", "XEM TRUOC - THU TU CAT", 484, 10, 220, 16)
-    Set ctl = AddLabelV20(des, "lblOrd2", "Che do cat:", 712, 12, 60, 16)
-    Set ctl = AddComboV20(des, "cboOrder2", 774, 8, 112, 21)
+    Set ctl = AddTitleV20(des, "lblPvTitle", "XEM TRUOC", 14, 104, 80, 16)
+    Set ctl = AddLabelV20(des, "lblOrd2", "Che do cat:", 140, 106, 62, 16)
+    Set ctl = AddComboV20(des, "cboOrder2", 204, 102, 118, 21)
     ctl.ControlTipText = "None = giu thu tu cua Corel; Reduce Feed = it chay bang tai; Reduce Travel = it di chuyen khong cat; Strip Mode = cat xong tung dai"
-    Set ctl = AddCheckV20(des, "chkOrdIn2", "Trong truoc", 894, 10, 92, 18, False)
+    Set ctl = AddCheckV20(des, "chkOrdIn2", "Trong truoc", 336, 104, 110, 18, False)
     ctl.ControlTipText = "Cat cac duong nam ben trong (lo chu, hinh long) truoc khi cat duong bao ngoai"
-    Set ctl = AddHintV20(des, "lblPvHint", "Keo chuot de di chuyen, +/- de phong to. Net cam = di chuyen khong cat, net do = dang cat", 484, 28, 540, 14)
+    Set ctl = AddHintV20(des, "lblPvHint", "Keo chuot de di chuyen, +/- phong to. Net cam = di chuyen khong cat, net do = dang cat", 14, 126, 436, 14)
     Set ctl = des.Controls.Add("Forms.Image.1", "imgPrev", True)
-    ctl.Left = 484: ctl.Top = 46: ctl.Width = 540: ctl.Height = 300
+    ctl.Left = 14: ctl.Top = 144: ctl.Width = 400: ctl.Height = 222
     ctl.BorderStyle = 1
     ctl.BackColor = &HFFFFFF
     ctl.PictureSizeMode = 3
     ctl.PictureAlignment = 2
-    Set ctl = AddButtonV20(des, "cmdPvIn", "+", 1032, 46, 28, 28)
+    Set ctl = AddButtonV20(des, "cmdPvIn", "+", 422, 144, 28, 28)
     ctl.ControlTipText = "Phong to"
-    Set ctl = AddButtonV20(des, "cmdPvOut", "-", 1032, 78, 28, 28)
+    Set ctl = AddButtonV20(des, "cmdPvOut", "-", 422, 176, 28, 28)
     ctl.ControlTipText = "Thu nho"
-    Set ctl = AddButtonV20(des, "cmdPvFit", "[ ]", 1032, 110, 28, 28)
+    Set ctl = AddButtonV20(des, "cmdPvFit", "[ ]", 422, 208, 28, 28)
     ctl.ControlTipText = "Vua khung"
-    Set ctl = AddButtonV20(des, "cmdPvRefresh", "Cap nhat", 484, 354, 70, 24)
+    Set ctl = AddButtonV20(des, "cmdPvRefresh", "Cap nhat", 14, 374, 70, 24)
     ctl.ControlTipText = "Doc lai vung chon dang chon trong Corel"
-    Set ctl = AddButtonV20(des, "cmdPvPlay", "Chay thu", 560, 354, 70, 24)
-    Set ctl = AddButtonV20(des, "cmdPvNext", "Buoc tiep", 636, 354, 70, 24)
-    Set ctl = AddLabelV20(des, "lblPvSpd", "Toc do:", 716, 358, 40, 18)
-    Set ctl = AddComboV20(des, "cboPvSpd", 758, 355, 56, 21)
-    Set ctl = AddCheckV20(des, "chkPvTravel", "Hien duong di chuyen", 824, 357, 150, 18, True)
-    Set ctl = AddButtonV20(des, "cmdPvClose", "Dong", 990, 354, 70, 24)
-    Set ctl = AddLabelV20(des, "lblPvStep", "", 484, 384, 120, 16)
-    Set ctl = AddLabelV20(des, "lblPvStat", "", 484, 402, 576, 34)
+    Set ctl = AddButtonV20(des, "cmdPvPlay", "Chay thu", 88, 374, 70, 24)
+    Set ctl = AddButtonV20(des, "cmdPvNext", "Buoc tiep", 162, 374, 70, 24)
+    Set ctl = AddLabelV20(des, "lblPvSpd", "Toc do:", 244, 378, 40, 18)
+    Set ctl = AddComboV20(des, "cboPvSpd", 286, 375, 56, 21)
+    Set ctl = AddCheckV20(des, "chkPvTravel", "Hien duong di chuyen", 14, 404, 150, 18, True)
+    Set ctl = AddButtonV20(des, "cmdPvClose", "Dong", 380, 374, 70, 24)
+    Set ctl = AddLabelV20(des, "lblPvStep", "", 200, 405, 120, 16)
+    Set ctl = AddLabelV20(des, "lblPvStat", "", 14, 426, 436, 34)
 
     ' ===== CODE FORM =====
     stage = "Tao code UserForm"
@@ -470,7 +473,9 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_PvNext_V20 Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub cmdPvClose_Click()" & vbCrLf
-    formCode = formCode & "  QR4Marks_PvClose_V20 Me" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvStop_V20" & vbCrLf
+    formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
+    formCode = formCode & "  Unload Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub cboOrder_Change()" & vbCrLf
     formCode = formCode & "  QR4Marks_OrdSync_V20 Me, 0" & vbCrLf
@@ -563,6 +568,11 @@ Public Sub QR4Marks_Show_V20()
     Set f = QR4Marks_GetForm_V20()
     If f Is Nothing Then Exit Sub
     f.Show vbModeless
+    ' Mac dinh hien khung xem truoc: neu dang chon san vector thi doc luon.
+    On Error Resume Next
+    If Documents.Count > 0 Then
+        If ActiveSelectionRange.Count > 0 Then QR4Marks_PvRefresh_V20 f
+    End If
     Exit Sub
 
 EH:
@@ -2789,6 +2799,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD11_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD12_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD13_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD14_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -2837,10 +2848,37 @@ Private Function AddIconButtonV20(ByVal des As Object, ByVal nm As String, ByVal
 End Function
 
 
+Private Function QR4Marks_IsPvCtl_V20(ByVal nm As String) As Boolean
+    ' Dieu khien thuoc khung XEM TRUOC (hien o che do mac dinh, an khi mo Cai dat).
+    Select Case nm
+        Case "imgPrev", "cboPvSpd", "chkPvTravel", "cboOrder2", "chkOrdIn2", "lblOrd2"
+            QR4Marks_IsPvCtl_V20 = True
+        Case Else
+            QR4Marks_IsPvCtl_V20 = (Left$(nm, 5) = "cmdPv" Or Left$(nm, 5) = "lblPv")
+    End Select
+End Function
+
+Private Sub QR4Marks_ShowView_V20(ByVal f As Object, ByVal previewMode As Boolean)
+    ' Duoi thanh cong cu: hoac khung XEM TRUOC (mac dinh) hoac bang CAI DAT.
+    Dim c As Object
+    Dim isPv As Boolean
+    On Error Resume Next
+    For Each c In f.Controls
+        If c.Top >= UI_TOP_BODY_V20 Then
+            isPv = QR4Marks_IsPvCtl_V20(CStr(c.Name))
+            c.Visible = (isPv = previewMode)
+        End If
+    Next c
+End Sub
+
 Public Sub QR4Marks_SetSettingsOpen_V20(ByVal f As Object, ByVal openIt As Boolean)
-    ' Mo / dong bang cai dat chi tiet bang cach doi chieu cao form.
+    ' openIt = True: hien bang cai dat chi tiet. False (mac dinh): hien khung xem truoc duoi thanh cong cu.
     On Error Resume Next
     If openIt Then
+        g_PvOpen = False
+        g_PvPlaying = False
+        QR4Marks_ShowView_V20 f, False
+        f.Width = UI_W_BAR_V20
         f.Height = UI_H_FULL_V20
         f.ScrollBars = 2              ' co thanh keo doc khi bang cai dat dai hon man hinh
         f.ScrollHeight = UI_SCROLL_V20
@@ -2849,10 +2887,10 @@ Public Sub QR4Marks_SetSettingsOpen_V20(ByVal f As Object, ByVal openIt As Boole
     Else
         f.ScrollTop = 0
         f.ScrollBars = 0
-        f.Height = UI_H_BAR_V20
+        QR4Marks_ShowView_V20 f, True
         f.Width = UI_W_BAR_V20
-        g_PvOpen = False
-        g_PvPlaying = False
+        f.Height = UI_H_PV_V20
+        g_PvOpen = True
         f.Tag = "0"
     End If
 End Sub
@@ -4532,10 +4570,7 @@ Public Sub QR4Marks_PvStop_V20()
 End Sub
 
 Public Sub QR4Marks_PvOpen_V20(ByVal f As Object)
-    QR4Marks_SetSettingsOpen_V20 f, True
-    f.Width = UI_W_PV_V20
-    f.Top = 5
-    g_PvOpen = True
+    QR4Marks_SetSettingsOpen_V20 f, False
     QR4Marks_PvRefresh_V20 f
 End Sub
 
@@ -4543,7 +4578,7 @@ Public Sub QR4Marks_PvClose_V20(ByVal f As Object)
     g_PvPlaying = False
     g_PvOpen = False
     f.cmdPvPlay.Caption = "Chay thu"
-    f.Width = UI_W_BAR_V20
+    QR4Marks_SetSettingsOpen_V20 f, True
 End Sub
 
 Public Sub QR4Marks_OrdSync_V20(ByVal f As Object, ByVal src As Long)
@@ -5133,8 +5168,7 @@ Public Sub QR4Marks_PvTestFromFile_V20(ByVal rawFile As String, ByVal nPass As L
     Dim f As Object
     Set f = QR4Marks_GetForm_V20()
     f.Show vbModeless
-    QR4Marks_SetSettingsOpen_V20 f, True
-    f.Width = UI_W_PV_V20
+    QR4Marks_SetSettingsOpen_V20 f, False
     f.Top = 5
     g_PvOpen = True
     g_PvRaw = QR4Marks_PvReadFile_V20(rawFile)

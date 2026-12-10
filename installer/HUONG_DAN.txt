@@ -1,4 +1,4 @@
-PHIEN BAN V20.11 (hien tren tieu de bang)
+PHIEN BAN V20.12 (hien tren tieu de bang)
 
 CAI "TAO DIEM NHAN DIEN THONG MINH" V20 SANG MAY KHAC
 =====================================================
@@ -48,7 +48,9 @@ PLT BANG TAI KHI CHIA PASS (V20.8b) + NHAN BAN (V20.9)
     - Ap dung khi xuat bang tai (chia pass). File them khoang cach o dai cuoi va lenh so ban
       (da doi chieu tung byte voi file mau nhan_ban.plt: 5 ban, cach 10 mm). penfile.txt khong doi.
 
-THU TU CAT + XEM TRUOC (V20.10, V20.11)
+THU TU CAT + XEM TRUOC (V20.10 - V20.12)
+  V20.12: giao dien mac dinh = thanh cong cu o tren + khung XEM TRUOC (co o Che do cat) ngay ben duoi.
+    Bam "Cai dat" de chuyen sang bang cai dat, bam lai de ve khung xem truoc. Mo form luc dang chon vector thi xem truoc doc luon.
   V20.11: o "Che do cat" + "Trong truoc" nam ngay tren khung Xem truoc (dong bo voi o ben trai), doi la hinh tu cap nhat.
   Muc XUAT PLT, dong "Thu tu cat": None / Reduce Feed / Reduce Travel / Strip Mode + o "Trong truoc".
     - Chi ap dung khi xuat "PLT may cat decal" (khong ap dung PLT tho cua Corel).
