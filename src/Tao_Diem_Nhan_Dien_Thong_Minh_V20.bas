@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool12"
+Private Const FORM_NAME_V20 As String = "frmOVTool13"
+Private Const FORM_NAME_OLD12_V20 As String = "frmOVTool12"
 Private Const FORM_NAME_OLD10_V20 As String = "frmOVTool10"
 Private Const FORM_NAME_OLD11_V20 As String = "frmOVTool11"
 Private Const FORM_NAME_OLD9_V20 As String = "frmOVTool9"
@@ -19,7 +20,41 @@ Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
 Private Const UI_H_BAR_V20 As Single = 144
 Private Const UI_H_FULL_V20 As Single = 640
-Private Const UI_SCROLL_V20 As Single = 792
+Private Const UI_SCROLL_V20 As Single = 836
+Private Const UI_W_BAR_V20 As Single = 472
+Private Const UI_W_PV_V20 As Single = 1100
+Private Const ORD_FEEDWIN_V20 As Long = 2000
+Private Const ORD_BAND_V20 As Long = 5600
+Private Const PV_W As Long = 720
+Private Const PV_H As Long = 400
+Private Const PV_STRIDE As Long = 2160
+
+' --- V20.10: trang thai xem truoc / thu tu cat ---
+Private g_PvRaw As String
+Private g_PvNConv As Long
+Private g_PvHave As Boolean
+Private g_PvOpen As Boolean
+Private g_PvPlaying As Boolean
+Private g_PvHi As Boolean
+Private g_PvPtX() As Long
+Private g_PvPtY() As Long
+Private g_PvPcS() As Long
+Private g_PvPcE() As Long
+Private g_PvPcStr() As Long
+Private g_PvBnd() As Long
+Private g_PvNPc As Long
+Private g_PvNPt As Long
+Private g_PvNStr As Long
+Private g_PvLen As Long
+Private g_PvHgt As Long
+Private g_PvShown As Long
+Private g_PvBuf() As Byte
+Private g_PvBufOk As Boolean
+Private g_PvScale As Double
+Private g_PvVX As Double
+Private g_PvVY As Double
+Private g_PvDragX As Single
+Private g_PvDragY As Single
 Private Const SETTINGS_APP_V20 As String = "OngVietCorel"
 Private Const SETTINGS_SECTION_V20 As String = "QR4MarksV11"
 
@@ -58,7 +93,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.9 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.10 - Hotline: 039 2828 211"
 End Function
 
 
@@ -139,7 +174,7 @@ Public Sub QR4Marks_SetupUI_V20()
 
     stage = "Dat Caption/kich thuoc form"
     comp.Properties("Caption") = QR4Marks_FormTitle_V20()
-    comp.Properties("Width") = 472
+    comp.Properties("Width") = UI_W_BAR_V20
     comp.Properties("Height") = UI_H_FULL_V20
 
     stage = "Lay Designer"
@@ -268,31 +303,69 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddTextV20(des, "txtCopyGap", "10", 188, 587, 34, 21)
     Set ctl = AddLabelV20(des, "lblCopyGap", "mm (khi chia pass)", 226, 590, 120, 18)
 
+    ' ===== THU TU CAT + XEM TRUOC (V20.10) =====
+    stage = "Tao THU TU CAT"
+    Set ctl = AddLabelV20(des, "lblOrd", "Thu tu cat:", 14, 617, 58, 18)
+    Set ctl = AddComboV20(des, "cboOrder", 74, 614, 108, 21)
+    ctl.ControlTipText = "None = giu thu tu cua Corel; Reduce Feed = it chay bang tai; Reduce Travel = it di chuyen khong cat; Strip Mode = cat xong tung dai"
+    Set ctl = AddCheckV20(des, "chkOrdIn", "Trong truoc", 188, 616, 92, 18, False)
+    ctl.ControlTipText = "Cat cac duong nam ben trong (lo chu, hinh long) truoc khi cat duong bao ngoai"
+    Set ctl = AddButtonV20(des, "cmdPreview", "Xem truoc", 284, 613, 70, 23)
+    ctl.ControlTipText = "Xem truoc hinh cat + chay thu thu tu cat"
+    Set ctl = AddHintV20(des, "lblOrdNote", "Ap dung khi xuat PLT may cat decal (khong ap dung PLT tho cua Corel)", 14, 640, 340, 14)
+
     ' ===== DUONG MAY NET DUT =====
     stage = "Tao DUONG MAY"
-    Set ctl = AddTitleV20(des, "lblStTitle", "DUONG MAY NET DUT (chon vector -> bam nut Duong may)", 14, 616, 340, 16)
-    AddLineV20 des, "linSt", 14, 634, 340
-    Set ctl = AddLabelV20(des, "lblStDash", "Net lien:", 14, 645, 50, 18)
-    Set ctl = AddTextV20(des, "txtStDash", "3", 66, 642, 34, 21)
-    Set ctl = AddLabelV20(des, "lblStDashMM", "mm", 103, 645, 22, 18)
-    Set ctl = AddLabelV20(des, "lblStGap", "Net dut (ho):", 136, 645, 70, 18)
-    Set ctl = AddTextV20(des, "txtStGap", "2", 208, 642, 34, 21)
-    Set ctl = AddLabelV20(des, "lblStGapMM", "mm", 245, 645, 22, 18)
-    Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 668, 120, 18, False)
-    Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 668, 190, 18, True)
+    Set ctl = AddTitleV20(des, "lblStTitle", "DUONG MAY NET DUT (chon vector -> bam nut Duong may)", 14, 660, 340, 16)
+    AddLineV20 des, "linSt", 14, 678, 340
+    Set ctl = AddLabelV20(des, "lblStDash", "Net lien:", 14, 689, 50, 18)
+    Set ctl = AddTextV20(des, "txtStDash", "3", 66, 686, 34, 21)
+    Set ctl = AddLabelV20(des, "lblStDashMM", "mm", 103, 689, 22, 18)
+    Set ctl = AddLabelV20(des, "lblStGap", "Net dut (ho):", 136, 689, 70, 18)
+    Set ctl = AddTextV20(des, "txtStGap", "2", 208, 686, 34, 21)
+    Set ctl = AddLabelV20(des, "lblStGapMM", "mm", 245, 689, 22, 18)
+    Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 712, 120, 18, False)
+    Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 712, 190, 18, True)
 
     ' ===== CHIA PASS =====
     stage = "Tao CHIA PASS"
-    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 698, 340, 16)
-    AddLineV20 des, "linPass", 14, 716, 340
-    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 726, 108, 18, True)
+    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 742, 340, 16)
+    AddLineV20 des, "linPass", 14, 760, 340
+    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 770, 108, 18, True)
     ctl.GroupName = "grpPassMode"
-    Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 723, 40, 21)
-    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 726, 190, 18)
-    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 750, 90, 18, False)
+    Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 767, 40, 21)
+    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 770, 190, 18)
+    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 794, 90, 18, False)
     ctl.GroupName = "grpPassMode"
-    Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 747, 50, 21)
-    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 750, 200, 18)
+    Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 791, 50, 21)
+    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 794, 200, 18)
+
+    ' ===== XEM TRUOC (panel ben phai, chi hien khi bam Xem truoc) =====
+    stage = "Tao XEM TRUOC"
+    Set ctl = AddTitleV20(des, "lblPvTitle", "XEM TRUOC - THU TU CAT", 484, 10, 220, 16)
+    Set ctl = AddHintV20(des, "lblPvHint", "Keo chuot de di chuyen, +/- de phong to. Net cam = di chuyen khong cat, net do = dang cat", 484, 28, 540, 14)
+    Set ctl = des.Controls.Add("Forms.Image.1", "imgPrev", True)
+    ctl.Left = 484: ctl.Top = 46: ctl.Width = 540: ctl.Height = 300
+    ctl.BorderStyle = 1
+    ctl.BackColor = &HFFFFFF
+    ctl.PictureSizeMode = 3
+    ctl.PictureAlignment = 2
+    Set ctl = AddButtonV20(des, "cmdPvIn", "+", 1032, 46, 28, 28)
+    ctl.ControlTipText = "Phong to"
+    Set ctl = AddButtonV20(des, "cmdPvOut", "-", 1032, 78, 28, 28)
+    ctl.ControlTipText = "Thu nho"
+    Set ctl = AddButtonV20(des, "cmdPvFit", "[ ]", 1032, 110, 28, 28)
+    ctl.ControlTipText = "Vua khung"
+    Set ctl = AddButtonV20(des, "cmdPvRefresh", "Cap nhat", 484, 354, 70, 24)
+    ctl.ControlTipText = "Doc lai vung chon dang chon trong Corel"
+    Set ctl = AddButtonV20(des, "cmdPvPlay", "Chay thu", 560, 354, 70, 24)
+    Set ctl = AddButtonV20(des, "cmdPvNext", "Buoc tiep", 636, 354, 70, 24)
+    Set ctl = AddLabelV20(des, "lblPvSpd", "Toc do:", 716, 358, 40, 18)
+    Set ctl = AddComboV20(des, "cboPvSpd", 758, 355, 56, 21)
+    Set ctl = AddCheckV20(des, "chkPvTravel", "Hien duong di chuyen", 824, 357, 150, 18, True)
+    Set ctl = AddButtonV20(des, "cmdPvClose", "Dong", 990, 354, 70, 24)
+    Set ctl = AddLabelV20(des, "lblPvStep", "", 484, 384, 120, 16)
+    Set ctl = AddLabelV20(des, "lblPvStat", "", 484, 402, 576, 34)
 
     ' ===== CODE FORM =====
     stage = "Tao code UserForm"
@@ -301,6 +374,7 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "Private Sub UserForm_Initialize()" & vbCrLf
     formCode = formCode & "  Me.Caption = QR4Marks_FormTitle_V20()" & vbCrLf
     formCode = formCode & "  Me.Font.Name = ""Segoe UI""" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvReset_V20" & vbCrLf
     formCode = formCode & "  QR4Marks_LoadSettings_V20 Me" & vbCrLf
     formCode = formCode & "  QR4Marks_SetSettingsOpen_V20 Me, False" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
@@ -366,12 +440,54 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
+    formCode = formCode & "Private Sub cmdPreview_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvOpen_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvRefresh_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvRefresh_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvIn_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvZoom_V20 Me, 1" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvOut_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvZoom_V20 Me, -1" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvFit_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvZoom_V20 Me, 0" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvPlay_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvPlay_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvNext_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvNext_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cmdPvClose_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvClose_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cboOrder_Change()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvOnChange_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub chkOrdIn_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvOnChange_V20 Me" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub chkPvTravel_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvZoom_V20 Me, 9" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub imgPrev_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)" & vbCrLf
+    formCode = formCode & "  If Button = 1 Then QR4Marks_PvMouse_V20 Me, 0, X, Y" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub imgPrev_MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)" & vbCrLf
+    formCode = formCode & "  If Button = 1 Then QR4Marks_PvMouse_V20 Me, 1, X, Y" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub cmdClose_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvStop_V20" & vbCrLf
     formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
     formCode = formCode & "  Unload Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
     formCode = formCode & "Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)" & vbCrLf
+    formCode = formCode & "  QR4Marks_PvStop_V20" & vbCrLf
     formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
@@ -507,6 +623,25 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.chkCopies.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyOn", "False"))
     f.txtCopyN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyN", "2")
     f.txtCopyGap.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyGap", "10")
+    Dim om As Long
+    f.cboOrder.Clear
+    f.cboOrder.AddItem "None"
+    f.cboOrder.AddItem "Reduce Feed"
+    f.cboOrder.AddItem "Reduce Travel"
+    f.cboOrder.AddItem "Strip Mode"
+    om = CLng(Val(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "OrdMode", "0")))
+    If om < 0 Or om > 3 Then om = 0
+    f.cboOrder.ListIndex = om
+    f.chkOrdIn.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "OrdIns", "False"))
+    f.cboPvSpd.Clear
+    f.cboPvSpd.AddItem "1x"
+    f.cboPvSpd.AddItem "2x"
+    f.cboPvSpd.AddItem "5x"
+    f.cboPvSpd.AddItem "10x"
+    f.cboPvSpd.AddItem "50x"
+    f.cboPvSpd.AddItem "200x"
+    f.cboPvSpd.ListIndex = 2
+    f.chkPvTravel.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PvTravel", "True"))
     f.txtPassN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", "10")
     f.txtPassMM.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", "1000")
     If UCase$(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", "N")) = "M" Then
@@ -582,6 +717,9 @@ Public Sub QR4Marks_SaveSettings_V20(ByVal f As Object)
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyOn", CStr(CBool(f.chkCopies.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyN", Trim$(CStr(f.txtCopyN.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyGap", Trim$(CStr(f.txtCopyGap.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "OrdMode", CStr(QR4Marks_OrdMode_V20(f))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "OrdIns", CStr(CBool(f.chkOrdIn.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PvTravel", CStr(CBool(f.chkPvTravel.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", Trim$(CStr(f.txtPassN.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", Trim$(CStr(f.txtPassMM.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", IIf(CBool(f.optPassMM.Value), "M", "N")
@@ -870,6 +1008,9 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
 
     Dim nConv As Long
     Dim passCol As Collection
+    Dim ordMode As Long, ordIns As Boolean
+    ordMode = QR4Marks_OrdMode_V20(f)
+    ordIns = CBool(f.chkOrdIn.Value)
     Set passCol = New Collection
     nConv = 0
     If midOn And nativeMode Then
@@ -890,11 +1031,11 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
             If copyN > 999 Then copyN = 999
             If copyGap < 0 Then copyGap = 0
         End If
-        QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv, copyN, copyGap
+        QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv, copyN, copyGap, ordMode, ordIns
     Else
         If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
         If nativeMode Then
-            QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value)
+            QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value), ordMode, ordIns
         End If
     End If
 
@@ -1247,7 +1388,8 @@ End Function
 '   Bo vong tron mark (SP8 khep kin), tam giac huong lap 3 lan,
 '   le 480 don vi (12 mm) quanh khung cat, GB<so ma vach 4 chu so>.
 ' ============================================================
-Private Function QR4Marks_HpglToSwp_V20(ByVal hp As String, ByVal bc As Long, ByVal skipArrow As Boolean) As String
+Private Function QR4Marks_HpglToSwp_V20(ByVal hp As String, ByVal bc As Long, ByVal skipArrow As Boolean, _
+                                        Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False) As String
 
     Dim cmds() As String
     Dim tk() As String
@@ -1411,30 +1553,48 @@ Private Function QR4Marks_HpglToSwp_V20(ByVal hp As String, ByVal bc As Long, By
         End If
     Next i
 
+    Dim cand() As Long, nCand As Long, revP() As Boolean, ci As Long
+    ReDim cand(0 To np): ReDim revP(0 To np)
+    nCand = 0
     For i = 0 To np - 1
         If pe(i) > ps(i) And pp(i) <> 8 Then
-            If Len(body) > 0 Then body = body & " "
-            body = body & QR4Marks_SwpSeg_V20(px, py, ps(i), pe(i), offX, offY)
+            cand(nCand) = i
+            nCand = nCand + 1
         End If
     Next i
+    If ordMode <> 0 Or ordIns Then QR4Marks_CutOrder_V20 px, py, ps, pe, cand, nCand, revP, ordMode, ordIns, ORD_BAND_V20, maxHy
+    For ci = 0 To nCand - 1
+        i = cand(ci)
+        If Len(body) > 0 Then body = body & " "
+        body = body & QR4Marks_SwpSeg_V20(px, py, ps(i), pe(i), offX, offY, revP(i))
+    Next ci
 
     QR4Marks_HpglToSwp_V20 = "U0,0 I" & CStr(w) & "," & CStr(h) & " GF0,0; GB" & Format$(bc, "0000") & _
                              "; GP; U0,0 D0,0,0,40 U " & body & " U" & CStr(w) & ",0 @ VM0;"
 End Function
 
 Private Function QR4Marks_SwpSeg_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long, _
-                                     ByVal offX As Long, ByVal offY As Long) As String
+                                     ByVal offX As Long, ByVal offY As Long, Optional ByVal rev As Boolean = False) As String
     Dim k As Long
     Dim s As String
-    s = "M" & CStr(-py(a) + offX) & "," & CStr(px(a) + offY) & " K"
-    For k = a + 1 To b
-        If k > a + 1 Then s = s & ","
-        s = s & CStr(-py(k) + offX) & "," & CStr(px(k) + offY)
-    Next k
+    If rev Then
+        s = "M" & CStr(-py(b) + offX) & "," & CStr(px(b) + offY) & " K"
+        For k = b - 1 To a Step -1
+            If k < b - 1 Then s = s & ","
+            s = s & CStr(-py(k) + offX) & "," & CStr(px(k) + offY)
+        Next k
+    Else
+        s = "M" & CStr(-py(a) + offX) & "," & CStr(px(a) + offY) & " K"
+        For k = a + 1 To b
+            If k > a + 1 Then s = s & ","
+            s = s & CStr(-py(k) + offX) & "," & CStr(px(k) + offY)
+        Next k
+    End If
     QR4Marks_SwpSeg_V20 = s
 End Function
 
-Private Sub QR4Marks_ConvertPltFile_V20(ByVal rawPath As String, ByVal outPath As String, ByVal bc As Long, ByVal skipArrow As Boolean)
+Private Sub QR4Marks_ConvertPltFile_V20(ByVal rawPath As String, ByVal outPath As String, ByVal bc As Long, ByVal skipArrow As Boolean, _
+                                        Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
 
     Dim ff As Integer
     Dim txt As String
@@ -1450,7 +1610,7 @@ Private Sub QR4Marks_ConvertPltFile_V20(ByVal rawPath As String, ByVal outPath A
     Kill rawPath
     On Error GoTo 0
 
-    res = QR4Marks_HpglToSwp_V20(txt, bc, skipArrow)
+    res = QR4Marks_HpglToSwp_V20(txt, bc, skipArrow, ordMode, ordIns)
     If Len(res) = 0 Then
         Err.Raise vbObjectError + 513, "ConvertPlt", "Khong co duong cat (SP khac 8) trong vung chon."
     End If
@@ -2534,6 +2694,18 @@ Private Function AddButtonV20(ByVal des As Object, ByVal nm As String, ByVal cap
 End Function
 
 
+Private Function AddComboV20(ByVal des As Object, ByVal nm As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As Object
+    Dim c As Object
+    Set c = des.Controls.Add("Forms.ComboBox.1", nm, True)
+    c.Style = 2
+    c.Left = l
+    c.Top = t
+    c.Width = w
+    c.Height = h
+    Set AddComboV20 = c
+End Function
+
+
 Private Function AddHintV20(ByVal des As Object, ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As Object
     Dim c As Object
     Set c = des.Controls.Add("Forms.Label.1", nm, True)
@@ -2597,6 +2769,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD9_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD10_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD11_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD12_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -2658,6 +2831,9 @@ Public Sub QR4Marks_SetSettingsOpen_V20(ByVal f As Object, ByVal openIt As Boole
         f.ScrollTop = 0
         f.ScrollBars = 0
         f.Height = UI_H_BAR_V20
+        f.Width = UI_W_BAR_V20
+        g_PvOpen = False
+        g_PvPlaying = False
         f.Tag = "0"
     End If
 End Sub
@@ -3678,7 +3854,8 @@ End Sub
 
 Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath As String, ByVal folderPath As String, _
                                         ByVal bc As Long, ByVal skipArrow As Boolean, ByVal nStrips As Long, _
-                                        Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0)
+                                        Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0, _
+                                        Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
     Const MARGIN As Long = 480
 
     Dim ff As Integer
@@ -3936,17 +4113,33 @@ Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath A
     ReDim gx(0 To nPt + 10): ReDim gy(0 To nPt + 10)
     ReDim pgs(0 To np + 3): ReDim pge(0 To np + 3)
     ngp = 0: ngn = 0
+    Dim cand() As Long, nCand As Long, revP() As Boolean, ci As Long
+    ReDim cand(0 To np): ReDim revP(0 To np)
+    nCand = 0
     For i = 0 To np - 1
         If keep(i) Then
-            pgs(ngp) = ngn
+            cand(nCand) = i
+            nCand = nCand + 1
+        End If
+    Next i
+    If ordMode <> 0 Or ordIns Then QR4Marks_CutOrder_V20 px, py, ps, pe, cand, nCand, revP, ordMode, ordIns, baseW, oy1
+    For ci = 0 To nCand - 1
+        i = cand(ci)
+        pgs(ngp) = ngn
+        If revP(i) Then
+            For k = pe(i) To ps(i) Step -1
+                gx(ngn) = oy1 - py(k): gy(ngn) = px(k) - ox0
+                ngn = ngn + 1
+            Next k
+        Else
             For k = ps(i) To pe(i)
                 gx(ngn) = oy1 - py(k): gy(ngn) = px(k) - ox0
                 ngn = ngn + 1
             Next k
-            pge(ngp) = ngn - 1
-            ngp = ngp + 1
         End If
-    Next i
+        pge(ngp) = ngn - 1
+        ngp = ngp + 1
+    Next ci
     pgs(ngp) = ngn
     gx(ngn) = oy1 - fy0: gy(ngn) = fx0 - ox0: ngn = ngn + 1
     gx(ngn) = oy1 - fy0: gy(ngn) = fx1 - ox0: ngn = ngn + 1
@@ -4036,12 +4229,13 @@ End Sub
 
 ' Kiem thu / dung lai: doi 1 file PLT tho cua Corel thanh PLT bang tai + penfile.txt (khong xoa file tho).
 Public Sub QR4Marks_ConveyorFromFile_V20(ByVal rawFile As String, ByVal outPlt As String, ByVal folderPath As String, ByVal nStrips As Long, _
-                                                  Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0)
+                                                  Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0, _
+                                                  Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
     Dim tmp As String
     tmp = Environ$("TEMP") & "\ovqr_conv_tmp.plt"
     FileCopy rawFile, tmp
     If Right$(folderPath, 1) <> "\" Then folderPath = folderPath & "\"
-    QR4Marks_ExportConveyor_V20 tmp, outPlt, folderPath, 0, False, nStrips, copyN, copyGapMM
+    QR4Marks_ExportConveyor_V20 tmp, outPlt, folderPath, 0, False, nStrips, copyN, copyGapMM, ordMode, ordIns
 End Sub
 
 Private Function QR4Marks_PenPoly_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long) As String
@@ -4053,3 +4247,861 @@ Private Function QR4Marks_PenPoly_V20(px() As Long, py() As Long, ByVal a As Lon
     Next k
     QR4Marks_PenPoly_V20 = s
 End Function
+
+' ============================================================
+' V20.10: THU TU CAT (Cutting Order) + XEM TRUOC
+' Che do: 0 None (giu thu tu cua Corel), 1 Reduce Feed (it chay bang tai),
+'         2 Reduce Travel (it di chuyen khong cat), 3 Strip Mode (cat xong dai nay moi sang dai sau).
+' "Trong truoc": duong nam ben trong duong dong khac (lo chu, hinh long) duoc cat truoc.
+' Duong bao ngoai cung (khung) luon cat cuoi cung khi doi thu tu.
+' Truc bang tai: gx = oy1 - y  (y cang lon cang cat som).
+' ============================================================
+Public Function QR4Marks_OrdMode_V20(ByVal f As Object) As Long
+    Dim m As Long
+    m = 0
+    On Error Resume Next
+    m = CLng(f.cboOrder.ListIndex)
+    On Error GoTo 0
+    If m < 0 Or m > 3 Then m = 0
+    QR4Marks_OrdMode_V20 = m
+End Function
+
+Private Function QR4Marks_PtInPoly_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long, _
+                                       ByVal x As Double, ByVal y As Double) As Boolean
+    ' Diem (x,y) co nam trong da giac dong px/py(a..b) (diem b trung diem a) hay khong.
+    Dim i As Long, j As Long
+    Dim ins As Boolean
+    j = b - 1
+    For i = a To b - 1
+        If (py(i) > y) <> (py(j) > y) Then
+            If x < (CDbl(px(j)) - px(i)) * (y - py(i)) / (CDbl(py(j)) - py(i)) + px(i) Then ins = Not ins
+        End If
+        j = i
+    Next i
+    QR4Marks_PtInPoly_V20 = ins
+End Function
+
+' Sap xep lai cac duong cat. idx(0..nc-1) = chi so duong (theo thu tu goc) -> ghi de bang thu tu moi.
+' rev(chi so duong) = True: cat nguoc chieu (chi dung cho duong ho). feedOrg: goc truc bang tai (oy1).
+Private Sub QR4Marks_CutOrder_V20(px() As Long, py() As Long, ps() As Long, pe() As Long, _
+                                  idx() As Long, ByVal nc As Long, rev() As Boolean, _
+                                  ByVal mode As Long, ByVal insides As Boolean, _
+                                  ByVal bandW As Long, ByVal feedOrg As Long)
+    Dim bx0() As Long, bx1() As Long, by0() As Long, by1() As Long
+    Dim isCl() As Boolean, pend() As Long, dn() As Boolean, el() As Boolean
+    Dim res() As Long
+    Dim pcn() As Long, pmb() As Long, npair As Long
+    Dim c As Long, m As Long, k As Long, i As Long, j As Long
+    Dim s As Long, e As Long
+    Dim lastC As Long
+    Dim bestArea As Double, area As Double
+    Dim okAll As Boolean, okPt As Boolean
+    Dim nres As Long, remaining As Long
+    Dim curX As Double, curY As Double
+    Dim f0 As Long, b0 As Long, bnd As Long
+    Dim bc As Long, bd As Double, d As Double, d1 As Double, br As Boolean, r As Boolean
+    Dim anyEl As Boolean
+    Dim dx As Double, dy As Double
+    Dim fk As Long
+
+    If nc < 2 Then Exit Sub
+    If mode = 0 And Not insides Then Exit Sub
+
+    ReDim bx0(0 To nc): ReDim bx1(0 To nc): ReDim by0(0 To nc): ReDim by1(0 To nc)
+    ReDim isCl(0 To nc): ReDim pend(0 To nc): ReDim dn(0 To nc): ReDim el(0 To nc)
+    ReDim res(0 To nc)
+    ReDim pcn(0 To 255): ReDim pmb(0 To 255)
+    npair = 0
+
+    For c = 0 To nc - 1
+        i = idx(c)
+        s = ps(i): e = pe(i)
+        bx0(c) = px(s): bx1(c) = px(s): by0(c) = py(s): by1(c) = py(s)
+        For k = s To e
+            If px(k) < bx0(c) Then bx0(c) = px(k)
+            If px(k) > bx1(c) Then bx1(c) = px(k)
+            If py(k) < by0(c) Then by0(c) = py(k)
+            If py(k) > by1(c) Then by1(c) = py(k)
+        Next k
+        isCl(c) = (e - s >= 3) And (px(s) = px(e)) And (py(s) = py(e))
+        rev(i) = False
+    Next c
+
+    ' duong bao tat ca duong con lai (khung): luon cat cuoi cung
+    lastC = -1: bestArea = -1
+    For c = 0 To nc - 1
+        If isCl(c) Then
+            okAll = True
+            For m = 0 To nc - 1
+                If m <> c Then
+                    If bx0(m) < bx0(c) Or bx1(m) > bx1(c) Or by0(m) < by0(c) Or by1(m) > by1(c) Then
+                        okAll = False: Exit For
+                    End If
+                End If
+            Next m
+            If okAll Then
+                area = CDbl(bx1(c) - bx0(c)) * CDbl(by1(c) - by0(c))
+                If area > bestArea Then bestArea = area: lastC = c
+            End If
+        End If
+    Next c
+
+    ' quan he long nhau: duong m nam trong duong dong c
+    If insides Then
+        For c = 0 To nc - 1
+            If isCl(c) Then
+                For m = 0 To nc - 1
+                    If m <> c Then
+                        If bx0(m) >= bx0(c) And bx1(m) <= bx1(c) And by0(m) >= by0(c) And by1(m) <= by1(c) Then
+                            If Not (bx0(m) = bx0(c) And bx1(m) = bx1(c) And by0(m) = by0(c) And by1(m) = by1(c)) Then
+                                j = idx(m)
+                                i = idx(c)
+                                okPt = QR4Marks_PtInPoly_V20(px, py, ps(i), pe(i), px(ps(j)), py(ps(j)))
+                                If Not okPt Then
+                                    k = ps(j) + (pe(j) - ps(j) + 1) \ 2
+                                    okPt = QR4Marks_PtInPoly_V20(px, py, ps(i), pe(i), px(k), py(k))
+                                End If
+                                If okPt Then
+                                    If npair > UBound(pcn) Then
+                                        ReDim Preserve pcn(0 To npair * 2): ReDim Preserve pmb(0 To npair * 2)
+                                    End If
+                                    pcn(npair) = c: pmb(npair) = m
+                                    npair = npair + 1
+                                    pend(c) = pend(c) + 1
+                                End If
+                            End If
+                        End If
+                    End If
+                Next m
+            End If
+        Next c
+    End If
+
+    ' diem xuat phat: goc (gx=0, gy=0) = (xmin, ymax)
+    curX = bx0(0): curY = by1(0)
+    For c = 1 To nc - 1
+        If bx0(c) < curX Then curX = bx0(c)
+        If by1(c) > curY Then curY = by1(c)
+    Next c
+
+    remaining = nc
+    If lastC >= 0 Then remaining = nc - 1
+    nres = 0
+
+    Do While nres < remaining
+        anyEl = False
+        For c = 0 To nc - 1
+            el(c) = (Not dn(c)) And (c <> lastC) And (pend(c) = 0)
+            If el(c) Then anyEl = True
+        Next c
+        If Not anyEl Then
+            For c = 0 To nc - 1
+                el(c) = (Not dn(c)) And (c <> lastC)
+            Next c
+        End If
+
+        If mode = 1 Then
+            f0 = 2147483647
+            For c = 0 To nc - 1
+                If el(c) Then
+                    If -by1(c) < f0 Then f0 = -by1(c)
+                End If
+            Next c
+            For c = 0 To nc - 1
+                If el(c) Then
+                    If -by1(c) > f0 + ORD_FEEDWIN_V20 Then el(c) = False
+                End If
+            Next c
+        ElseIf mode = 3 Then
+            b0 = 2147483647
+            For c = 0 To nc - 1
+                If el(c) Then
+                    bnd = QR4Marks_OrdBand_V20(by0(c), by1(c), bandW, feedOrg)
+                    If bnd < b0 Then b0 = bnd
+                End If
+            Next c
+            For c = 0 To nc - 1
+                If el(c) Then
+                    If QR4Marks_OrdBand_V20(by0(c), by1(c), bandW, feedOrg) <> b0 Then el(c) = False
+                End If
+            Next c
+        End If
+
+        bc = -1: bd = 0: br = False
+        For c = 0 To nc - 1
+            If el(c) Then
+                If mode = 0 Then
+                    bc = c: br = False
+                    Exit For
+                End If
+                i = idx(c)
+                dx = CDbl(px(ps(i))) - curX: dy = CDbl(py(ps(i))) - curY
+                d = dx * dx + dy * dy
+                r = False
+                If Not isCl(c) Then
+                    dx = CDbl(px(pe(i))) - curX: dy = CDbl(py(pe(i))) - curY
+                    d1 = dx * dx + dy * dy
+                    If d1 < d Then d = d1: r = True
+                End If
+                If bc < 0 Then
+                    bd = d: bc = c: br = r
+                ElseIf d < bd Then
+                    bd = d: bc = c: br = r
+                End If
+            End If
+        Next c
+
+        If bc < 0 Then Exit Do
+        dn(bc) = True
+        i = idx(bc)
+        rev(i) = br
+        res(nres) = i
+        nres = nres + 1
+        For k = 0 To npair - 1
+            If pmb(k) = bc Then pend(pcn(k)) = pend(pcn(k)) - 1
+        Next k
+        If br Then
+            curX = px(ps(i)): curY = py(ps(i))
+        Else
+            curX = px(pe(i)): curY = py(pe(i))
+        End If
+    Loop
+
+    If lastC >= 0 Then
+        res(nres) = idx(lastC)
+        nres = nres + 1
+    End If
+    For c = 0 To nres - 1
+        idx(c) = res(c)
+    Next c
+End Sub
+
+Private Function QR4Marks_OrdBand_V20(ByVal y0 As Long, ByVal y1 As Long, ByVal bandW As Long, ByVal feedOrg As Long) As Long
+    Dim cy As Double
+    If bandW <= 0 Then
+        QR4Marks_OrdBand_V20 = 0
+        Exit Function
+    End If
+    cy = (CDbl(y0) + CDbl(y1)) / 2#
+    QR4Marks_OrdBand_V20 = CLng(Int((CDbl(feedOrg) - cy) / CDbl(bandW)))
+End Function
+
+' ---------- kiem thu: doi 1 file PLT tho thanh PLT 1 trang (khong bang tai), co thu tu cat ----------
+Public Sub QR4Marks_SingleFromFile_V20(ByVal rawFile As String, ByVal outPlt As String, _
+                                       Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
+    Dim tmp As String
+    tmp = Environ$("TEMP") & "\ovqr_single_tmp.plt"
+    FileCopy rawFile, tmp
+    QR4Marks_ConvertPltFile_V20 tmp, outPlt, 0, True, ordMode, ordIns
+End Sub
+
+' ============================================================
+' XEM TRUOC (panel ben phai cua form)
+' Xem truoc = doc lai chinh noi dung file PLT se xuat (da co thu tu cat, da chia dai).
+' ============================================================
+Public Sub QR4Marks_PvReset_V20()
+    g_PvOpen = False
+    g_PvHave = False
+    g_PvPlaying = False
+    g_PvNPc = 0
+    g_PvShown = 0
+End Sub
+
+Public Sub QR4Marks_PvStop_V20()
+    g_PvPlaying = False
+    g_PvOpen = False
+End Sub
+
+Public Sub QR4Marks_PvOpen_V20(ByVal f As Object)
+    QR4Marks_SetSettingsOpen_V20 f, True
+    f.Width = UI_W_PV_V20
+    f.Top = 5
+    g_PvOpen = True
+    QR4Marks_PvRefresh_V20 f
+End Sub
+
+Public Sub QR4Marks_PvClose_V20(ByVal f As Object)
+    g_PvPlaying = False
+    g_PvOpen = False
+    f.cmdPvPlay.Caption = "Chay thu"
+    f.Width = UI_W_BAR_V20
+End Sub
+
+Public Sub QR4Marks_PvOnChange_V20(ByVal f As Object)
+    ' Doi che do / tick "Trong truoc" khi panel dang mo -> dung lai xem truoc.
+    If Not g_PvOpen Then Exit Sub
+    If Not g_PvHave Then Exit Sub
+    If g_PvPlaying Then g_PvPlaying = False
+    QR4Marks_PvBuild_V20 f
+End Sub
+
+Private Function QR4Marks_PvReadFile_V20(ByVal p As String) As String
+    Dim ff As Integer
+    Dim t As String
+    ff = FreeFile
+    Open p For Binary Access Read As #ff
+    t = Space$(LOF(ff))
+    Get #ff, , t
+    Close #ff
+    QR4Marks_PvReadFile_V20 = t
+End Function
+
+' Xuat vung chon dang chon ra PLT tho (nhu khi xuat that) va giu lai trong bo nho.
+Public Sub QR4Marks_PvRefresh_V20(ByVal f As Object)
+    Dim doc As Document
+    Dim ef As ExportFilter
+    Dim sel As ShapeRange
+    Dim s As Shape
+    Dim qrList As New Collection
+    Dim bcList As New Collection
+    Dim passCol As New Collection
+    Dim qrShape As Shape
+    Dim oldQR As Boolean, qrHid As Boolean
+    Dim bcOld() As Boolean, bcHid As Boolean
+    Dim bi As Long
+    Dim rawPath As String
+    Dim midOn As Boolean
+
+    On Error GoTo EH
+
+    g_PvHave = False
+    If Documents.Count = 0 Then
+        MsgBox "Chua co tai lieu CorelDRAW.", vbExclamation, "XEM TRUOC"
+        Exit Sub
+    End If
+    If ActiveSelectionRange.Count = 0 Then
+        MsgBox "Hay chon cum cong viec can xem truoc, roi bam Cap nhat.", vbExclamation, "XEM TRUOC"
+        Exit Sub
+    End If
+
+    Set doc = ActiveDocument
+    Set sel = ActiveSelectionRange
+    midOn = QR4Marks_HasMidMarks_V20(sel)
+
+    For Each s In sel
+        QR4Marks_FindQRRecursive_V20 s, qrList
+    Next s
+    If qrList.Count >= 1 Then
+        Set qrShape = qrList.Item(1)
+        oldQR = qrShape.Visible
+        qrShape.Visible = False
+        qrHid = True
+    End If
+
+    For Each s In sel
+        QR4Marks_FindBarcodeRecursive_V20 s, bcList
+        QR4Marks_FindPassRecursive_V20 s, bcList
+    Next s
+    If bcList.Count > 0 Then
+        ReDim bcOld(1 To bcList.Count)
+        For bi = 1 To bcList.Count
+            bcOld(bi) = bcList.Item(bi).Visible
+            bcList.Item(bi).Visible = False
+        Next bi
+        bcHid = True
+    End If
+
+    ActiveWindow.Refresh
+    rawPath = Environ$("TEMP") & "\ovqr_pv_raw.plt"
+    On Error Resume Next
+    Kill rawPath
+    On Error GoTo EH
+    Set ef = doc.ExportEx(rawPath, cdrPLT, cdrSelection)
+    ef.Finish
+
+    If qrHid Then
+        qrShape.Visible = oldQR
+        qrHid = False
+    End If
+    If bcHid Then
+        For bi = 1 To bcList.Count
+            bcList.Item(bi).Visible = bcOld(bi)
+        Next bi
+        bcHid = False
+    End If
+    ActiveWindow.Refresh
+
+    g_PvRaw = QR4Marks_PvReadFile_V20(rawPath)
+    On Error Resume Next
+    Kill rawPath
+    On Error GoTo EH
+
+    g_PvNConv = 0
+    If midOn Then
+        For Each s In sel
+            QR4Marks_FindPassRecursive_V20 s, passCol
+        Next s
+        g_PvNConv = passCol.Count
+    End If
+    g_PvHave = True
+    QR4Marks_PvBuild_V20 f
+    Exit Sub
+
+EH:
+    On Error Resume Next
+    If qrHid Then qrShape.Visible = oldQR
+    If bcHid Then
+        For bi = 1 To bcList.Count
+            bcList.Item(bi).Visible = bcOld(bi)
+        Next bi
+    End If
+    MsgBox "Khong xem truoc duoc: " & Err.Description, vbExclamation, "XEM TRUOC"
+End Sub
+
+' Tao lai noi dung PLT theo thu tu cat dang chon va ve lai.
+Public Sub QR4Marks_PvBuild_V20(ByVal f As Object)
+    Dim mode As Long, ins As Boolean
+    Dim txt As String
+    Dim tmpDir As String, tmpRaw As String, tmpPlt As String
+    Dim ff As Integer
+    Dim i As Long
+    Dim trav As Double, back As Double
+    Dim dx As Double, dy As Double
+    Dim ex As Long, ey As Long, sx As Long, sy As Long
+
+    On Error GoTo EH
+    If Not g_PvHave Then Exit Sub
+
+    mode = QR4Marks_OrdMode_V20(f)
+    ins = CBool(f.chkOrdIn.Value)
+    tmpDir = Environ$("TEMP") & "\"
+
+    If g_PvNConv >= 2 Then
+        tmpRaw = tmpDir & "ovqr_pv_c.plt"
+        tmpPlt = tmpDir & "ovqr_pv_out.plt"
+        ff = FreeFile
+        Open tmpRaw For Output As #ff
+        Print #ff, g_PvRaw;
+        Close #ff
+        QR4Marks_ExportConveyor_V20 tmpRaw, tmpPlt, tmpDir, 0, CBool(f.chkNoArrow.Value), g_PvNConv, 1, 0, mode, ins
+        txt = QR4Marks_PvReadFile_V20(tmpPlt)
+        Kill tmpPlt
+    Else
+        txt = QR4Marks_HpglToSwp_V20(g_PvRaw, 0, CBool(f.chkNoArrow.Value), mode, ins)
+    End If
+
+    If Len(txt) = 0 Then
+        g_PvHave = False
+        MsgBox "Khong co duong cat (SP khac 8) trong vung chon.", vbExclamation, "XEM TRUOC"
+        Exit Sub
+    End If
+
+    QR4Marks_PvParse_V20 txt
+
+    ' thong ke: di chuyen khong cat, lui bang tai (chi tinh trong cung 1 dai)
+    trav = 0: back = 0
+    For i = 1 To g_PvNPc - 1
+        If g_PvPcStr(i) = g_PvPcStr(i - 1) Then
+            ex = g_PvPtX(g_PvPcE(i - 1)): ey = g_PvPtY(g_PvPcE(i - 1))
+            sx = g_PvPtX(g_PvPcS(i)): sy = g_PvPtY(g_PvPcS(i))
+            dx = CDbl(sx) - ex: dy = CDbl(sy) - ey
+            trav = trav + Sqr(dx * dx + dy * dy)
+            If ex > sx Then back = back + (ex - sx)
+        End If
+    Next i
+
+    f.lblPvStat.Caption = "Doan cat: " & CStr(g_PvNPc) & "   |   Kho: " & Format$(g_PvLen / 40#, "0") & " x " & _
+                          Format$(g_PvHgt / 40#, "0") & " mm" & IIf(g_PvNStr >= 2, "   |   " & CStr(g_PvNStr) & " dai", "") & vbCrLf & _
+                          "Di chuyen khong cat: " & Format$(trav / 40000#, "0.00") & " m   |   Lui bang tai: " & _
+                          Format$(back / 40000#, "0.00") & " m"
+
+    QR4Marks_PvFit_V20
+    g_PvShown = g_PvNPc
+    g_PvHi = False
+    QR4Marks_PvRedraw_V20 f
+    Exit Sub
+
+EH:
+    MsgBox "Khong dung duoc xem truoc: " & Err.Description, vbExclamation, "XEM TRUOC"
+End Sub
+
+' Doc noi dung PLT dang SignWorkPro (M..K..) thanh cac doan; toa do toan cuc theo truc bang tai.
+Private Sub QR4Marks_PvParse_V20(ByVal txt As String)
+    Dim tk() As String, cv() As String
+    Dim t As String, ch As String
+    Dim i As Long, j As Long
+    Dim off As Long, wSum As Long, w As Long, h As Long
+
+    txt = Replace(txt, vbCr, " ")
+    txt = Replace(txt, vbLf, " ")
+    txt = Replace(txt, ";", " ")
+    tk = Split(txt, " ")
+
+    ReDim g_PvPtX(0 To 4096): ReDim g_PvPtY(0 To 4096)
+    ReDim g_PvPcS(0 To 1024): ReDim g_PvPcE(0 To 1024): ReDim g_PvPcStr(0 To 1024)
+    ReDim g_PvBnd(0 To 1024)
+    g_PvNPt = 0: g_PvNPc = 0: g_PvNStr = 0
+    g_PvLen = 0: g_PvHgt = 0
+    off = 0: wSum = 0
+    g_PvBnd(0) = 0
+
+    For i = 0 To UBound(tk)
+        t = tk(i)
+        If Len(t) > 1 Then
+            ch = Left$(t, 1)
+            If ch = "I" Then
+                If Mid$(t, 2, 1) >= "0" And Mid$(t, 2, 1) <= "9" Then
+                    cv = Split(Mid$(t, 2), ",")
+                    If UBound(cv) >= 1 Then
+                        w = CLng(Val(cv(0))): h = CLng(Val(cv(1)))
+                        off = wSum
+                        wSum = wSum + w
+                        g_PvNStr = g_PvNStr + 1
+                        If g_PvNStr <= 1024 Then g_PvBnd(g_PvNStr) = wSum
+                        If h > g_PvHgt Then g_PvHgt = h
+                    End If
+                End If
+            ElseIf ch = "M" Then
+                cv = Split(Mid$(t, 2), ",")
+                If UBound(cv) >= 1 Then
+                    If g_PvNPc > UBound(g_PvPcS) Then
+                        ReDim Preserve g_PvPcS(0 To g_PvNPc * 2): ReDim Preserve g_PvPcE(0 To g_PvNPc * 2)
+                        ReDim Preserve g_PvPcStr(0 To g_PvNPc * 2)
+                    End If
+                    If g_PvNPt > UBound(g_PvPtX) - 2 Then
+                        ReDim Preserve g_PvPtX(0 To g_PvNPt * 2): ReDim Preserve g_PvPtY(0 To g_PvNPt * 2)
+                    End If
+                    g_PvPtX(g_PvNPt) = off + CLng(Val(cv(0))): g_PvPtY(g_PvNPt) = CLng(Val(cv(1)))
+                    g_PvPcS(g_PvNPc) = g_PvNPt: g_PvPcE(g_PvNPc) = g_PvNPt
+                    g_PvPcStr(g_PvNPc) = g_PvNStr
+                    g_PvNPt = g_PvNPt + 1
+                    g_PvNPc = g_PvNPc + 1
+                End If
+            ElseIf ch = "K" Then
+                If g_PvNPc > 0 Then
+                    cv = Split(Mid$(t, 2), ",")
+                    For j = 0 To UBound(cv) - 1 Step 2
+                        If g_PvNPt > UBound(g_PvPtX) - 2 Then
+                            ReDim Preserve g_PvPtX(0 To g_PvNPt * 2): ReDim Preserve g_PvPtY(0 To g_PvNPt * 2)
+                        End If
+                        g_PvPtX(g_PvNPt) = off + CLng(Val(cv(j))): g_PvPtY(g_PvNPt) = CLng(Val(cv(j + 1)))
+                        g_PvNPt = g_PvNPt + 1
+                    Next j
+                    g_PvPcE(g_PvNPc - 1) = g_PvNPt - 1
+                End If
+            End If
+        End If
+    Next i
+    g_PvLen = wSum
+End Sub
+
+Private Sub QR4Marks_PvInitBuf_V20()
+    Dim sz As Long, i As Long
+    sz = 54 + PV_STRIDE * PV_H
+    ReDim g_PvBuf(0 To sz - 1)
+    g_PvBuf(0) = 66: g_PvBuf(1) = 77
+    QR4Marks_PvPutLong_V20 2, sz
+    QR4Marks_PvPutLong_V20 10, 54
+    QR4Marks_PvPutLong_V20 14, 40
+    QR4Marks_PvPutLong_V20 18, PV_W
+    QR4Marks_PvPutLong_V20 22, PV_H
+    g_PvBuf(26) = 1
+    g_PvBuf(28) = 24
+    QR4Marks_PvPutLong_V20 34, PV_STRIDE * PV_H
+    QR4Marks_PvPutLong_V20 38, 2835
+    QR4Marks_PvPutLong_V20 42, 2835
+End Sub
+
+Private Sub QR4Marks_PvPutLong_V20(ByVal pos As Long, ByVal v As Long)
+    g_PvBuf(pos) = v And &HFF&
+    g_PvBuf(pos + 1) = (v \ &H100&) And &HFF&
+    g_PvBuf(pos + 2) = (v \ &H10000) And &HFF&
+    g_PvBuf(pos + 3) = (v \ &H1000000) And &HFF&
+End Sub
+
+Private Sub QR4Marks_PvClear_V20()
+    Dim i As Long
+    If Not g_PvBufOk Then
+        QR4Marks_PvInitBuf_V20
+        g_PvBufOk = True
+    End If
+    For i = 54 To UBound(g_PvBuf)
+        g_PvBuf(i) = 255
+    Next i
+End Sub
+
+Private Sub QR4Marks_PvPix_V20(ByVal x As Long, ByVal y As Long, ByVal cb As Long, ByVal cg As Long, ByVal cr As Long)
+    Dim o As Long
+    If x < 0 Or x >= PV_W Or y < 0 Or y >= PV_H Then Exit Sub
+    o = 54 + (PV_H - 1 - y) * PV_STRIDE + x * 3
+    g_PvBuf(o) = cb: g_PvBuf(o + 1) = cg: g_PvBuf(o + 2) = cr
+End Sub
+
+' Ve doan thang (toa do man hinh, don vi pixel), cat theo khung anh roi Bresenham.
+Private Sub QR4Marks_PvLine_V20(ByVal x0 As Double, ByVal y0 As Double, ByVal x1 As Double, ByVal y1 As Double, _
+                                ByVal cb As Long, ByVal cg As Long, ByVal cr As Long, ByVal thick As Long)
+    Dim t0 As Double, t1 As Double, dx As Double, dy As Double, rr As Double
+    Dim p(0 To 3) As Double, q(0 To 3) As Double
+    Dim k As Long
+    Dim ax As Long, ay As Long, ex As Long, ey As Long
+    Dim stx As Long, sty As Long, ddx As Long, ddy As Long, er As Long, e2 As Long
+
+    dx = x1 - x0: dy = y1 - y0
+    p(0) = -dx: q(0) = x0
+    p(1) = dx: q(1) = (PV_W - 1) - x0
+    p(2) = -dy: q(2) = y0
+    p(3) = dy: q(3) = (PV_H - 1) - y0
+    t0 = 0: t1 = 1
+    For k = 0 To 3
+        If p(k) = 0 Then
+            If q(k) < 0 Then Exit Sub
+        Else
+            rr = q(k) / p(k)
+            If p(k) < 0 Then
+                If rr > t1 Then Exit Sub
+                If rr > t0 Then t0 = rr
+            Else
+                If rr < t0 Then Exit Sub
+                If rr < t1 Then t1 = rr
+            End If
+        End If
+    Next k
+
+    ax = CLng(x0 + t0 * dx): ay = CLng(y0 + t0 * dy)
+    ex = CLng(x0 + t1 * dx): ey = CLng(y0 + t1 * dy)
+    ddx = Abs(ex - ax): ddy = -Abs(ey - ay)
+    If ax < ex Then stx = 1 Else stx = -1
+    If ay < ey Then sty = 1 Else sty = -1
+    er = ddx + ddy
+    Do
+        QR4Marks_PvPix_V20 ax, ay, cb, cg, cr
+        If thick > 1 Then
+            QR4Marks_PvPix_V20 ax + 1, ay, cb, cg, cr
+            QR4Marks_PvPix_V20 ax, ay + 1, cb, cg, cr
+        End If
+        If ax = ex And ay = ey Then Exit Do
+        e2 = 2 * er
+        If e2 >= ddy Then er = er + ddy: ax = ax + stx
+        If e2 <= ddx Then er = er + ddx: ay = ay + sty
+    Loop
+End Sub
+
+Private Function QR4Marks_PvSX_V20(ByVal gx As Double) As Double
+    QR4Marks_PvSX_V20 = (gx - g_PvVX) * g_PvScale
+End Function
+
+Private Function QR4Marks_PvSY_V20(ByVal gy As Double) As Double
+    QR4Marks_PvSY_V20 = (PV_H - 1) - (gy - g_PvVY) * g_PvScale
+End Function
+
+Private Sub QR4Marks_PvFit_V20()
+    Dim a As Double, b As Double
+    If g_PvLen <= 0 Or g_PvHgt <= 0 Then Exit Sub
+    a = (PV_W - 24) / CDbl(g_PvLen)
+    b = (PV_H - 24) / CDbl(g_PvHgt)
+    If a < b Then g_PvScale = a Else g_PvScale = b
+    g_PvVX = -((PV_W / g_PvScale) - g_PvLen) / 2
+    g_PvVY = -((PV_H / g_PvScale) - g_PvHgt) / 2
+End Sub
+
+' Ve 1 doan (k) len anh: net noi tu cuoi doan truoc (cam) roi doan cat.
+Private Sub QR4Marks_PvDrawPiece_V20(ByVal k As Long, ByVal showTravel As Boolean, ByVal red As Boolean)
+    Dim j As Long
+    Dim x0 As Double, y0 As Double, x1 As Double, y1 As Double
+    If k < 0 Or k >= g_PvNPc Then Exit Sub
+    If showTravel And Not red Then
+        ' duong di chuyen chi ve mot lan (khi doan duoc ve lan dau); khi ve lai mau den se phu len nen khong ve them
+    End If
+    For j = g_PvPcS(k) To g_PvPcE(k) - 1
+        x0 = QR4Marks_PvSX_V20(g_PvPtX(j)): y0 = QR4Marks_PvSY_V20(g_PvPtY(j))
+        x1 = QR4Marks_PvSX_V20(g_PvPtX(j + 1)): y1 = QR4Marks_PvSY_V20(g_PvPtY(j + 1))
+        If red Then
+            QR4Marks_PvLine_V20 x0, y0, x1, y1, 0, 0, 230, 1
+        Else
+            QR4Marks_PvLine_V20 x0, y0, x1, y1, 20, 20, 20, 1
+        End If
+    Next j
+End Sub
+
+Private Sub QR4Marks_PvDrawTravel_V20(ByVal k As Long)
+    ' net di chuyen khong cat tu cuoi doan k-1 den dau doan k (cung dai)
+    Dim x0 As Double, y0 As Double, x1 As Double, y1 As Double
+    If k <= 0 Or k >= g_PvNPc Then Exit Sub
+    If g_PvPcStr(k) <> g_PvPcStr(k - 1) Then Exit Sub
+    x0 = QR4Marks_PvSX_V20(g_PvPtX(g_PvPcE(k - 1))): y0 = QR4Marks_PvSY_V20(g_PvPtY(g_PvPcE(k - 1)))
+    x1 = QR4Marks_PvSX_V20(g_PvPtX(g_PvPcS(k))): y1 = QR4Marks_PvSY_V20(g_PvPtY(g_PvPcS(k)))
+    QR4Marks_PvLine_V20 x0, y0, x1, y1, 60, 170, 255, 1
+End Sub
+
+' Ve nen: khung kho + ranh gioi cac dai.
+Private Sub QR4Marks_PvDrawBase_V20()
+    Dim k As Long
+    Dim xa As Double, ya As Double, xb As Double, yb As Double
+    QR4Marks_PvClear_V20
+    xa = QR4Marks_PvSX_V20(0): xb = QR4Marks_PvSX_V20(g_PvLen)
+    ya = QR4Marks_PvSY_V20(0): yb = QR4Marks_PvSY_V20(g_PvHgt)
+    QR4Marks_PvLine_V20 xa, ya, xb, ya, 190, 190, 190, 1
+    QR4Marks_PvLine_V20 xb, ya, xb, yb, 190, 190, 190, 1
+    QR4Marks_PvLine_V20 xb, yb, xa, yb, 190, 190, 190, 1
+    QR4Marks_PvLine_V20 xa, yb, xa, ya, 190, 190, 190, 1
+    If g_PvNStr >= 2 Then
+        For k = 1 To g_PvNStr - 1
+            xa = QR4Marks_PvSX_V20(g_PvBnd(k))
+            QR4Marks_PvLine_V20 xa, ya, xa, yb, 235, 180, 120, 1
+        Next k
+    End If
+End Sub
+
+Private Sub QR4Marks_PvShow_V20(ByVal f As Object)
+    Dim p As String
+    Dim ff As Integer
+    p = Environ$("TEMP") & "\ovqr_pv.bmp"
+    On Error Resume Next
+    Kill p
+    On Error GoTo 0
+    ff = FreeFile
+    Open p For Binary Access Write As #ff
+    Put #ff, , g_PvBuf
+    Close #ff
+    Set f.imgPrev.Picture = LoadPicture(p)
+End Sub
+
+' Ve lai tu dau den doan g_PvShown (hien thi tinh).
+Private Sub QR4Marks_PvRedraw_V20(ByVal f As Object)
+    Dim k As Long
+    Dim showT As Boolean
+    showT = False
+    On Error Resume Next
+    showT = CBool(f.chkPvTravel.Value)
+    On Error GoTo 0
+    QR4Marks_PvDrawBase_V20
+    For k = 0 To g_PvShown - 1
+        If showT Then QR4Marks_PvDrawTravel_V20 k
+        QR4Marks_PvDrawPiece_V20 k, False, False
+    Next k
+    If g_PvHi And g_PvShown > 0 Then QR4Marks_PvDrawPiece_V20 g_PvShown - 1, False, True
+    QR4Marks_PvShow_V20 f
+End Sub
+
+Public Sub QR4Marks_PvZoom_V20(ByVal f As Object, ByVal dirn As Long)
+    Dim cx As Double, cy As Double
+    If g_PvNPc = 0 Then Exit Sub
+    If dirn = 9 Then
+        QR4Marks_PvRedraw_V20 f
+        Exit Sub
+    End If
+    If dirn = 0 Then
+        QR4Marks_PvFit_V20
+    Else
+        cx = g_PvVX + (PV_W / 2#) / g_PvScale
+        cy = g_PvVY + (PV_H / 2#) / g_PvScale
+        If dirn > 0 Then g_PvScale = g_PvScale * 1.5 Else g_PvScale = g_PvScale / 1.5
+        g_PvVX = cx - (PV_W / 2#) / g_PvScale
+        g_PvVY = cy - (PV_H / 2#) / g_PvScale
+    End If
+    QR4Marks_PvRedraw_V20 f
+End Sub
+
+' Keo chuot de di chuyen khung nhin: phase 0 = nhan, 1 = tha.
+Public Sub QR4Marks_PvMouse_V20(ByVal f As Object, ByVal phase As Long, ByVal x As Single, ByVal y As Single)
+    Dim kx As Double, ky As Double
+    If g_PvNPc = 0 Then Exit Sub
+    If phase = 0 Then
+        g_PvDragX = x: g_PvDragY = y
+        Exit Sub
+    End If
+    On Error Resume Next
+    kx = PV_W / f.imgPrev.InsideWidth
+    ky = PV_H / f.imgPrev.InsideHeight
+    On Error GoTo 0
+    If kx <= 0 Then kx = 1
+    If ky <= 0 Then ky = 1
+    If Abs(x - g_PvDragX) * kx < 3 And Abs(y - g_PvDragY) * ky < 3 Then Exit Sub
+    g_PvVX = g_PvVX - ((x - g_PvDragX) * kx) / g_PvScale
+    g_PvVY = g_PvVY + ((y - g_PvDragY) * ky) / g_PvScale
+    QR4Marks_PvRedraw_V20 f
+End Sub
+
+Public Sub QR4Marks_PvNext_V20(ByVal f As Object)
+    Dim showT As Boolean
+    If g_PvNPc = 0 Then Exit Sub
+    If g_PvPlaying Then
+        g_PvPlaying = False
+        Exit Sub
+    End If
+    showT = CBool(f.chkPvTravel.Value)
+    If g_PvShown >= g_PvNPc Or g_PvShown <= 0 Then
+        g_PvShown = 0
+        QR4Marks_PvDrawBase_V20
+    Else
+        QR4Marks_PvDrawPiece_V20 g_PvShown - 1, False, False
+    End If
+    If showT Then QR4Marks_PvDrawTravel_V20 g_PvShown
+    QR4Marks_PvDrawPiece_V20 g_PvShown, False, True
+    g_PvShown = g_PvShown + 1
+    g_PvHi = True
+    QR4Marks_PvShow_V20 f
+    f.lblPvStep.Caption = CStr(g_PvShown) & " / " & CStr(g_PvNPc)
+End Sub
+
+Public Sub QR4Marks_PvPlay_V20(ByVal f As Object)
+    Dim stepN As Long, n As Long
+    Dim showT As Boolean
+    Dim t As Single
+    Dim spd As Variant
+
+    If g_PvPlaying Then
+        g_PvPlaying = False
+        Exit Sub
+    End If
+    If g_PvNPc = 0 Then Exit Sub
+
+    spd = Array(1, 2, 5, 10, 50, 200)
+    stepN = 5
+    On Error Resume Next
+    stepN = CLng(spd(f.cboPvSpd.ListIndex))
+    On Error GoTo 0
+    If stepN < 1 Then stepN = 1
+    showT = CBool(f.chkPvTravel.Value)
+
+    g_PvPlaying = True
+    f.cmdPvPlay.Caption = "Dung"
+    If g_PvShown >= g_PvNPc Or g_PvShown <= 0 Then
+        g_PvShown = 0
+        QR4Marks_PvDrawBase_V20
+    End If
+
+    Do While g_PvPlaying And g_PvShown < g_PvNPc
+        n = 0
+        Do While n < stepN And g_PvShown < g_PvNPc
+            If g_PvShown > 0 Then QR4Marks_PvDrawPiece_V20 g_PvShown - 1, False, False
+            If showT Then QR4Marks_PvDrawTravel_V20 g_PvShown
+            QR4Marks_PvDrawPiece_V20 g_PvShown, False, True
+            g_PvShown = g_PvShown + 1
+            n = n + 1
+        Loop
+        g_PvHi = True
+        QR4Marks_PvShow_V20 f
+        f.lblPvStep.Caption = CStr(g_PvShown) & " / " & CStr(g_PvNPc)
+        t = Timer + 0.03
+        Do While Timer < t
+            DoEvents
+        Loop
+    Loop
+
+    If g_PvOpen Then
+        On Error Resume Next
+        If g_PvShown >= g_PvNPc Then
+            QR4Marks_PvDrawPiece_V20 g_PvNPc - 1, False, False
+            g_PvHi = False
+            QR4Marks_PvShow_V20 f
+        End If
+        f.cmdPvPlay.Caption = "Chay thu"
+    End If
+    g_PvPlaying = False
+End Sub
+
+' Kiem thu xem truoc: nap file PLT tho (khong can chon trong Corel) roi mo panel xem truoc.
+Public Sub QR4Marks_PvTestFromFile_V20(ByVal rawFile As String, ByVal nPass As Long)
+    Dim f As Object
+    Set f = QR4Marks_GetForm_V20()
+    f.Show vbModeless
+    QR4Marks_SetSettingsOpen_V20 f, True
+    f.Width = UI_W_PV_V20
+    f.Top = 5
+    g_PvOpen = True
+    g_PvRaw = QR4Marks_PvReadFile_V20(rawFile)
+    g_PvNConv = nPass
+    g_PvHave = True
+    QR4Marks_PvBuild_V20 f
+End Sub

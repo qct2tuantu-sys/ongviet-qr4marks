@@ -72,7 +72,7 @@ def build(P,n,bc=0):
         a=bb(P[i][1]);ox0=min(ox0,a[0]);ox1=max(ox1,a[1]);oy0=min(oy0,a[2]);oy1=max(oy1,a[3])
     ox0=min(ox0,fx0);ox1=max(ox1,fx1);oy0=min(oy0,fy0);oy1=max(oy1,fy1)
     return dict(P=P,cont=cont,arrow=arrow,mc=mc,frame=(fx0,fx1,fy0,fy1),outer=(ox0,ox1,oy0,oy1))
-def plt(B,n,bc=0,copies=1,gap_mm=0):
+def plt(B,n,bc=0,copies=1,gap_mm=0,mode=0,ins=False):
     P=B['P'];ox0,ox1,oy0,oy1=B['outer'];fx0,fx1,fy0,fy1=B['frame']
     hH=ox1-ox0;ll=oy1-oy0
     base=ll//n;rem=ll-base*n
@@ -80,7 +80,12 @@ def plt(B,n,bc=0,copies=1,gap_mm=0):
     bnd=[0]
     for w in widths:bnd.append(bnd[-1]+w)
     conv=lambda pts:[(oy1-y,x-ox0) for x,y in pts]
-    G=[conv(P[i][1]) for i in B['cont']]
+    cp=[list(P[i][1]) for i in B['cont']]
+    if mode!=0 or ins:
+        import order as O
+        o,rv=O.order(cp,mode,ins,band_w=base,feed_org=oy1)
+        cp=[(cp[i][::-1] if rv[i] else cp[i]) for i in o]
+    G=[conv(p) for p in cp]
     G.append(conv([(fx0,fy0),(fx1,fy0),(fx1,fy1),(fx0,fy1),(fx0,fy0)]))
     G+=[conv(P[i][1]) for i in B['arrow']]
     out=""

@@ -48,6 +48,17 @@ PLT BANG TAI KHI CHIA PASS (V20.8b) + NHAN BAN (V20.9)
     - Ap dung khi xuat bang tai (chia pass). File them khoang cach o dai cuoi va lenh so ban
       (da doi chieu tung byte voi file mau nhan_ban.plt: 5 ban, cach 10 mm). penfile.txt khong doi.
 
+THU TU CAT + XEM TRUOC (V20.10)
+  Muc XUAT PLT, dong "Thu tu cat": None / Reduce Feed / Reduce Travel / Strip Mode + o "Trong truoc".
+    - Chi ap dung khi xuat "PLT may cat decal" (khong ap dung PLT tho cua Corel).
+    - Day la cach sap xep rieng cua macro, mo phong theo ten che do trong SignWorkPro
+      (None giu nguyen thu tu cu, file xuat khong doi so voi V20.9).
+    - "Trong truoc": hinh kin ben trong cat truoc hinh bao ngoai.
+  Bam "Xem truoc": mo khung xem truoc ben phai: +/-/[] phong to, thu nho, vua khung; keo chuot de di chuyen;
+    "Chay thu" / "Buoc tiep" xem tung doan cat (net do = dang cat, net cam = di chuyen khong cat),
+    "Cap nhat" doc lai vung chon. Doi che do cat thi khung xem truoc tu cap nhat.
+  Thanh cong cu: re chuot vao icon se hien ten chuc nang (neu chua thay, chay lai Module1.QR4Marks_AddToolbar_V20).
+
 LUU Y
   - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.
   - Muon xuat PLT dung dinh dang may cat: tick "PLT may cat decal (SignWorkPro)".
