@@ -4,7 +4,9 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool15"
+Private Const FORM_NAME_V20 As String = "frmOVTool17"
+Private Const FORM_NAME_OLD15_V20 As String = "frmOVTool15"
+Private Const FORM_NAME_OLD16_V20 As String = "frmOVTool16"
 Private Const FORM_NAME_OLD14_V20 As String = "frmOVTool14"
 Private Const FORM_NAME_OLD13_V20 As String = "frmOVTool13"
 Private Const FORM_NAME_OLD12_V20 As String = "frmOVTool12"
@@ -96,10 +98,39 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 ' ============================================================
 
 
-Public Function QR4Marks_FormTitle_V20() As String
-    ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.12 - Hotline: 039 2828 211"
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
+
+Private Function VN(ByVal t As String) As String
+    ' Giai ma \uXXXX thanh ky tu Unicode (giu file nguon thuan ASCII, hien thi tieng Viet co dau).
+    Dim p As Long
+    Dim q As Long
+    Dim r As String
+    q = 1
+    Do
+        p = InStr(q, t, "\u")
+        If p = 0 Then Exit Do
+        r = r & Mid$(t, q, p - q) & ChrW(CLng("&H" & Mid$(t, p + 2, 4)))
+        q = p + 6
+    Loop
+    VN = r & Mid$(t, q)
 End Function
+
+Private Function QR4Marks_Msg_V20(ByVal prompt As String, Optional ByVal style As Long = 0, Optional ByVal title As String = "") As Long
+    ' Thay MsgBox: dung MessageBoxW de hien dung tieng Viet co dau (MsgBox cua VBA chi ho tro ANSI).
+    If Len(title) = 0 Then title = "CorelDRAW"
+    QR4Marks_Msg_V20 = MessageBoxW(GetForegroundWindow(), StrPtr(prompt), StrPtr(title), style Or &H10000)
+End Function
+
+
+Public Function QR4Marks_FormTitle_V20() As String
+    ' Thanh tieu de form la ANSI nen dung chuoi khong dau.
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.13 - Hotline: 039 2828 211"
+End Function
+
+Public Sub QR4Marks_FixTitle_V20()
+    ' Thanh tieu de cua form VBA chi hien ANSI (SetWindowTextW van ra dau ?), nen giu tieu de khong dau.
+End Sub
 
 
 Public Sub QR4Marks_SetupUI_V20()
@@ -192,73 +223,73 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddLabelV20(des, "lblBCValue", "So:", 200, 13, 20, 18)
     Set ctl = AddTextV20(des, "txtBCValue", "0001", 222, 10, 46, 21)
     ctl.MaxLength = 4
-    ctl.ControlTipText = "So ma vach 0001-9999"
-    Set ctl = AddButtonV20(des, "cmdBCRandom", "Ngau nhien", 274, 9, 80, 23)
+    ctl.ControlTipText = VN("S\u1ed1 m\u00e3 v\u1ea1ch 0001-9999")
+    Set ctl = AddButtonV20(des, "cmdBCRandom", VN("Ng\u1eabu nhi\u00ean"), 274, 9, 80, 23)
     Set ctl = AddLabelV20(des, "lblPassN", "Pass:", 366, 13, 30, 18)
     Set ctl = AddTextV20(des, "txtPassN", "10", 398, 10, 40, 21)
     ctl.MaxLength = 3
-    ctl.ControlTipText = "So doan (pass) chia diem dinh vi doc 2 canh trai/phai"
+    ctl.ControlTipText = VN("S\u1ed1 \u0111o\u1ea1n (pass) chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb d\u1ecdc 2 c\u1ea1nh tr\u00e1i/ph\u1ea3i")
 
-    Set ctl = AddIconButtonV20(des, "cmdCreate", ChrW(&H2714) & vbCr & "TAO", 14, 42, "Tao theo cac muc da tick trong Cai dat (Enter)")
+    Set ctl = AddIconButtonV20(des, "cmdCreate", ChrW(&H2714) & vbCr & VN("T\u1ea0O"), 14, 42, VN("T\u1ea1o theo c\u00e1c m\u1ee5c \u0111\u00e3 t\u00edch trong C\u00e0i \u0111\u1eb7t (Enter)"))
     ctl.Default = True
-    Set ctl = AddIconButtonV20(des, "cmdQuickQR", ChrW(&H25A6) & vbCr & "QR", 62, 42, "Chi tao QR vector")
-    Set ctl = AddIconButtonV20(des, "cmdQuickMark", ChrW(&H25CF) & vbCr & "Mark", 110, 42, "Chi tao 4 diem nhan dien tron")
-    Set ctl = AddIconButtonV20(des, "cmdQuickBC", ChrW(&H2503) & ChrW(&H2502) & ChrW(&H2503) & vbCr & "Ma vach", 158, 42, "Chi tao ma vach may cat decal (SWPBarCode)")
-    Set ctl = AddIconButtonV20(des, "cmdExport", ChrW(&H21E9) & vbCr & "PLT", 206, 42, "Xuat PLT (ten file = ma QR)")
-    Set ctl = AddIconButtonV20(des, "cmdSettings", ChrW(&H2699) & vbCr & "Cai dat", 254, 42, "Mo / dong bang cai dat chi tiet")
-    Set ctl = AddIconButtonV20(des, "cmdClose", ChrW(&H2715) & vbCr & "Dong", 302, 42, "Dong (Esc)")
+    Set ctl = AddIconButtonV20(des, "cmdQuickQR", ChrW(&H25A6) & vbCr & "QR", 62, 42, VN("Ch\u1ec9 t\u1ea1o QR vector"))
+    Set ctl = AddIconButtonV20(des, "cmdQuickMark", ChrW(&H25CF) & vbCr & "Mark", 110, 42, VN("Ch\u1ec9 t\u1ea1o 4 \u0111i\u1ec3m nh\u1eadn di\u1ec7n tr\u00f2n"))
+    Set ctl = AddIconButtonV20(des, "cmdQuickBC", ChrW(&H2503) & ChrW(&H2502) & ChrW(&H2503) & vbCr & VN("M\u00e3 v\u1ea1ch"), 158, 42, VN("Ch\u1ec9 t\u1ea1o m\u00e3 v\u1ea1ch m\u00e1y c\u1eaft decal (SWPBarCode)"))
+    Set ctl = AddIconButtonV20(des, "cmdExport", ChrW(&H21E9) & vbCr & "PLT", 206, 42, VN("Xu\u1ea5t PLT (t\u00ean file = m\u00e3 QR)"))
+    Set ctl = AddIconButtonV20(des, "cmdSettings", ChrW(&H2699) & vbCr & VN("C\u00e0i \u0111\u1eb7t"), 254, 42, VN("M\u1edf / \u0111\u00f3ng b\u1ea3ng c\u00e0i \u0111\u1eb7t chi ti\u1ebft"))
+    Set ctl = AddIconButtonV20(des, "cmdClose", ChrW(&H2715) & vbCr & VN("\u0110\u00f3ng"), 302, 42, VN("\u0110\u00f3ng (Esc)"))
     ctl.Cancel = True
-    Set ctl = AddIconButtonV20(des, "cmdStitch", ChrW(&H2506) & vbCr & "Duong may", 350, 42, "Doi vector dang chon thanh duong may net dut (net lien / ho theo mm)")
+    Set ctl = AddIconButtonV20(des, "cmdStitch", ChrW(&H2506) & vbCr & VN("\u0110\u01b0\u1eddng may"), 350, 42, VN("\u0110\u1ed5i vector \u0111ang ch\u1ecdn th\u00e0nh \u0111\u01b0\u1eddng may n\u00e9t \u0111\u1ee9t (n\u00e9t li\u1ec1n / h\u1edf theo mm)"))
 
-    Set ctl = AddIconButtonV20(des, "cmdPass", ChrW(&H22EE) & vbCr & "Chia pass", 398, 42, "Chia diem dinh vi: them cap cham + so pass doc 2 canh (chon ca cum co 4 mark)")
+    Set ctl = AddIconButtonV20(des, "cmdPass", ChrW(&H22EE) & vbCr & VN("Chia pass"), 398, 42, VN("Chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb: th\u00eam c\u1eb7p ch\u1ea5m + s\u1ed1 pass d\u1ecdc 2 c\u1ea1nh (ch\u1ecdn c\u1ea3 c\u1ee5m c\u00f3 4 mark)"))
 
     AddLineV20 des, "linBar", 14, 94, 424
 
     ' ===== QR =====
-    stage = "Tao QR"
+    stage = VN("T\u1ea1o QR")
     Set ctl = AddTitleV20(des, "lblQRTitle", "QR VECTOR", 14, 102, 150, 16)
     AddLineV20 des, "linQR", 14, 120, 340
 
-    Set ctl = AddCheckV20(des, "chkQR", "Tao QR", 14, 128, 70, 18, True)
-    Set ctl = AddLabelV20(des, "lblQRSize", "Size:", 96, 130, 30, 18)
+    Set ctl = AddCheckV20(des, "chkQR", VN("T\u1ea1o QR"), 14, 128, 70, 18, True)
+    Set ctl = AddLabelV20(des, "lblQRSize", VN("K\u00edch th\u01b0\u1edbc:"), 96, 130, 30, 18)
     Set ctl = AddTextV20(des, "txtQRSize", "16", 128, 127, 34, 21)
     Set ctl = AddLabelV20(des, "lblQRSizeMM", "mm", 166, 130, 24, 18)
 
     stage = "Tao option vi tri QR"
-    Set ctl = AddLabelV20(des, "lblQRPos", "Vi tri:", 14, 156, 38, 18)
-    Set ctl = AddOptionV20(des, "optCenter", "Giua", 54, 154, 80, 18, True)
-    Set ctl = AddOptionV20(des, "optTL", "Tren trai", 138, 154, 80, 18, False)
-    Set ctl = AddOptionV20(des, "optTR", "Tren phai", 222, 154, 80, 18, False)
-    Set ctl = AddOptionV20(des, "optBL", "Duoi trai", 54, 176, 80, 18, False)
-    Set ctl = AddOptionV20(des, "optBR", "Duoi phai", 138, 176, 80, 18, False)
-    Set ctl = AddOptionV20(des, "optCustom", "Tuy chinh", 222, 176, 80, 18, False)
+    Set ctl = AddLabelV20(des, "lblQRPos", VN("V\u1ecb tr\u00ed:"), 14, 156, 38, 18)
+    Set ctl = AddOptionV20(des, "optCenter", VN("Gi\u1eefa"), 54, 154, 80, 18, True)
+    Set ctl = AddOptionV20(des, "optTL", VN("Tr\u00ean tr\u00e1i"), 138, 154, 80, 18, False)
+    Set ctl = AddOptionV20(des, "optTR", VN("Tr\u00ean ph\u1ea3i"), 222, 154, 80, 18, False)
+    Set ctl = AddOptionV20(des, "optBL", VN("D\u01b0\u1edbi tr\u00e1i"), 54, 176, 80, 18, False)
+    Set ctl = AddOptionV20(des, "optBR", VN("D\u01b0\u1edbi ph\u1ea3i"), 138, 176, 80, 18, False)
+    Set ctl = AddOptionV20(des, "optCustom", VN("T\u00f9y ch\u1ec9nh"), 222, 176, 80, 18, False)
 
     stage = "Tao QR X Y"
     Set ctl = AddLabelV20(des, "lblQX", "X:", 54, 200, 14, 18)
     Set ctl = AddTextV20(des, "txtQROffX", "5", 68, 197, 40, 21)
     Set ctl = AddLabelV20(des, "lblQY", "Y:", 122, 200, 14, 18)
     Set ctl = AddTextV20(des, "txtQROffY", "5", 136, 197, 40, 21)
-    Set ctl = AddHintV20(des, "lblQRNote1", "mm tu mep doi tuong (Tuy chinh: X tu trai, Y tu duoi)", 54, 220, 300, 14)
+    Set ctl = AddHintV20(des, "lblQRNote1", VN("mm t\u1eeb m\u00e9p \u0111\u1ed1i t\u01b0\u1ee3ng (T\u00f9y ch\u1ec9nh: X t\u1eeb tr\u00e1i, Y t\u1eeb d\u01b0\u1edbi)"), 54, 220, 300, 14)
 
     ' ===== MARK =====
     stage = "Tao MARK"
-    Set ctl = AddTitleV20(des, "lblMarkTitle", "4 DIEM NHAN DIEN TRON", 14, 244, 190, 16)
+    Set ctl = AddTitleV20(des, "lblMarkTitle", VN("4 \u0110I\u1ec2M NH\u1eacN DI\u1ec6N TR\u00d2N"), 14, 244, 190, 16)
     AddLineV20 des, "linMark", 14, 262, 340
 
-    Set ctl = AddCheckV20(des, "chkMarks", "Tao mark", 14, 270, 76, 18, True)
-    Set ctl = AddLabelV20(des, "lblDia", "DK:", 96, 272, 22, 18)
+    Set ctl = AddCheckV20(des, "chkMarks", VN("T\u1ea1o mark"), 14, 270, 76, 18, True)
+    Set ctl = AddLabelV20(des, "lblDia", VN("\u0110K:"), 96, 272, 22, 18)
     Set ctl = AddTextV20(des, "txtMarkDia", "5", 120, 269, 34, 21)
     Set ctl = AddLabelV20(des, "lblDiaMM", "mm", 158, 272, 24, 18)
 
     stage = "Tao checkbox 4 goc"
-    Set ctl = AddLabelV20(des, "lblCorner", "Goc:", 14, 298, 28, 18)
-    Set ctl = AddCheckV20(des, "chkTL", "Tren trai", 44, 296, 76, 18, True)
-    Set ctl = AddCheckV20(des, "chkTR", "Tren phai", 122, 296, 76, 18, True)
-    Set ctl = AddCheckV20(des, "chkBL", "Duoi trai", 200, 296, 76, 18, True)
-    Set ctl = AddCheckV20(des, "chkBR", "Duoi phai", 278, 296, 76, 18, True)
+    Set ctl = AddLabelV20(des, "lblCorner", VN("G\u00f3c:"), 14, 298, 28, 18)
+    Set ctl = AddCheckV20(des, "chkTL", VN("Tr\u00ean tr\u00e1i"), 44, 296, 76, 18, True)
+    Set ctl = AddCheckV20(des, "chkTR", VN("Tr\u00ean ph\u1ea3i"), 122, 296, 76, 18, True)
+    Set ctl = AddCheckV20(des, "chkBL", VN("D\u01b0\u1edbi tr\u00e1i"), 200, 296, 76, 18, True)
+    Set ctl = AddCheckV20(des, "chkBR", VN("D\u01b0\u1edbi ph\u1ea3i"), 278, 296, 76, 18, True)
 
     stage = "Tao mark offset"
-    Set ctl = AddLabelV20(des, "lblOff", "Cach mep:", 14, 324, 56, 18)
+    Set ctl = AddLabelV20(des, "lblOff", VN("C\u00e1ch m\u00e9p:"), 14, 324, 56, 18)
     Set ctl = AddLabelV20(des, "lblOX", "X", 74, 324, 10, 18)
     Set ctl = AddTextV20(des, "txtMarkOffX", "5", 86, 321, 34, 21)
     Set ctl = AddLabelV20(des, "lblOXMM", "mm", 123, 324, 22, 18)
@@ -267,93 +298,93 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddLabelV20(des, "lblOYMM", "mm", 205, 324, 22, 18)
 
     stage = "Tao checkbox group"
-    Set ctl = AddCheckV20(des, "chkGroupMarks", "Nhom 4 mark", 14, 348, 100, 18, True)
-    Set ctl = AddCheckV20(des, "chkGroupAll", "Nhom QR + mark", 130, 348, 120, 18, False)
-    Set ctl = AddHintV20(des, "lblMarkNote1", "Cach mep: tu mep doi tuong toi mep mark (mark nam trong khung)", 14, 370, 340, 14)
+    Set ctl = AddCheckV20(des, "chkGroupMarks", VN("Nh\u00f3m 4 mark"), 14, 348, 100, 18, True)
+    Set ctl = AddCheckV20(des, "chkGroupAll", VN("Nh\u00f3m QR + mark"), 130, 348, 120, 18, False)
+    Set ctl = AddHintV20(des, "lblMarkNote1", VN("C\u00e1ch m\u00e9p: t\u1eeb m\u00e9p \u0111\u1ed1i t\u01b0\u1ee3ng t\u1edbi m\u00e9p mark (mark n\u1eb1m trong khung)"), 14, 370, 340, 14)
 
     ' ===== MA VACH MAY CAT DECAL (SWPBarCode) =====
     stage = "Tao MA VACH"
-    Set ctl = AddTitleV20(des, "lblBCTitle", "MA VACH MAY CAT DECAL (SWPBarCode)", 14, 394, 260, 16)
+    Set ctl = AddTitleV20(des, "lblBCTitle", VN("M\u00c3 V\u1ea0CH M\u00c1Y C\u1eaeT DECAL (SWPBarCode)"), 14, 394, 260, 16)
     AddLineV20 des, "linBC", 14, 412, 340
 
-    Set ctl = AddCheckV20(des, "chkBarcode", "Tao ma vach", 14, 420, 88, 18, False)
-    Set ctl = AddCheckV20(des, "chkBCAutoInc", "Tu tang so", 120, 420, 90, 18, True)
+    Set ctl = AddCheckV20(des, "chkBarcode", VN("T\u1ea1o m\u00e3 v\u1ea1ch"), 14, 420, 88, 18, False)
+    Set ctl = AddCheckV20(des, "chkBCAutoInc", VN("T\u1ef1 t\u0103ng s\u1ed1"), 120, 420, 90, 18, True)
 
     stage = "Tao huong ma vach"
     ' GroupName rieng de khong anh huong nhom option vi tri QR.
-    Set ctl = AddLabelV20(des, "lblBCDir", "Huong:", 14, 446, 40, 18)
-    Set ctl = AddOptionV20(des, "optBCH", "Ngang", 56, 444, 64, 18, False)
+    Set ctl = AddLabelV20(des, "lblBCDir", VN("H\u01b0\u1edbng:"), 14, 446, 40, 18)
+    Set ctl = AddOptionV20(des, "optBCH", VN("Ngang"), 56, 444, 64, 18, False)
     ctl.GroupName = "grpBCDir"
     ctl.Value = True
-    Set ctl = AddOptionV20(des, "optBCV", "Doc", 124, 444, 56, 18, False)
+    Set ctl = AddOptionV20(des, "optBCV", VN("D\u1ecdc"), 124, 444, 56, 18, False)
     ctl.GroupName = "grpBCDir"
-    Set ctl = AddHintV20(des, "lblBCNote1", "So 0001-9999. Bam theo SWPMark; neu khong co: cach mep trai 22 mm", 14, 466, 340, 14)
+    Set ctl = AddHintV20(des, "lblBCNote1", VN("S\u1ed1 0001-9999. B\u00e1m theo SWPMark; n\u1ebfu kh\u00f4ng c\u00f3: c\u00e1ch m\u00e9p tr\u00e1i 22 mm"), 14, 466, 340, 14)
 
     ' ===== DUONG DAN PLT =====
     stage = "Tao duong dan PLT"
-    Set ctl = AddTitleV20(des, "lblPLTTitle", "XUAT PLT", 14, 490, 100, 16)
+    Set ctl = AddTitleV20(des, "lblPLTTitle", VN("XU\u1ea4T PLT"), 14, 490, 100, 16)
     AddLineV20 des, "linPLT", 14, 508, 340
-    Set ctl = AddLabelV20(des, "lblPLTPath", "Thu muc:", 14, 519, 50, 18)
+    Set ctl = AddLabelV20(des, "lblPLTPath", VN("Th\u01b0 m\u1ee5c:"), 14, 519, 50, 18)
     Set ctl = AddTextV20(des, "txtPLTPath", "", 66, 516, 238, 21)
     Set ctl = AddButtonV20(des, "cmdBrowsePLT", "...", 310, 515, 44, 23)
-    Set ctl = AddCheckV20(des, "chkNative", "PLT may cat decal (SignWorkPro)", 14, 544, 200, 18, True)
-    Set ctl = AddCheckV20(des, "chkPltBC", "Ghi so ma vach", 220, 544, 134, 18, False)
-    Set ctl = AddCheckV20(des, "chkNoArrow", "Bo mui ten dinh vi (may khong cat)", 14, 566, 240, 18, True)
+    Set ctl = AddCheckV20(des, "chkNative", VN("PLT m\u00e1y c\u1eaft decal (SignWorkPro)"), 14, 544, 200, 18, True)
+    Set ctl = AddCheckV20(des, "chkPltBC", VN("Ghi s\u1ed1 m\u00e3 v\u1ea1ch"), 220, 544, 134, 18, False)
+    Set ctl = AddCheckV20(des, "chkNoArrow", VN("B\u1ecf m\u0169i t\u00ean \u0111\u1ecbnh v\u1ecb (m\u00e1y kh\u00f4ng c\u1eaft)"), 14, 566, 240, 18, True)
 
-    Set ctl = AddCheckV20(des, "chkCopies", "Nhan ban:", 14, 590, 76, 18, False)
-    ctl.ControlTipText = "Nhan ban job khi cat (chi ap dung khi chia pass / bang tai)"
+    Set ctl = AddCheckV20(des, "chkCopies", VN("Nh\u00e2n b\u1ea3n:"), 14, 590, 76, 18, False)
+    ctl.ControlTipText = VN("Nh\u00e2n b\u1ea3n job khi c\u1eaft (ch\u1ec9 \u00e1p d\u1ee5ng khi chia pass / b\u0103ng t\u1ea3i)")
     Set ctl = AddTextV20(des, "txtCopyN", "2", 92, 587, 34, 21)
     ctl.MaxLength = 3
-    Set ctl = AddLabelV20(des, "lblCopyN", "ban, cach", 130, 590, 54, 18)
+    Set ctl = AddLabelV20(des, "lblCopyN", VN("b\u1ea3n, c\u00e1ch"), 130, 590, 54, 18)
     Set ctl = AddTextV20(des, "txtCopyGap", "10", 188, 587, 34, 21)
-    Set ctl = AddLabelV20(des, "lblCopyGap", "mm (khi chia pass)", 226, 590, 120, 18)
+    Set ctl = AddLabelV20(des, "lblCopyGap", VN("mm (khi chia pass)"), 226, 590, 120, 18)
 
     ' ===== THU TU CAT + XEM TRUOC (V20.10) =====
     stage = "Tao THU TU CAT"
-    Set ctl = AddLabelV20(des, "lblOrd", "Thu tu cat:", 14, 617, 58, 18)
+    Set ctl = AddLabelV20(des, "lblOrd", VN("Th\u1ee9 t\u1ef1 c\u1eaft:"), 14, 617, 58, 18)
     Set ctl = AddComboV20(des, "cboOrder", 74, 614, 108, 21)
-    ctl.ControlTipText = "None = giu thu tu cua Corel; Reduce Feed = it chay bang tai; Reduce Travel = it di chuyen khong cat; Strip Mode = cat xong tung dai"
-    Set ctl = AddCheckV20(des, "chkOrdIn", "Trong truoc", 188, 616, 92, 18, False)
-    ctl.ControlTipText = "Cat cac duong nam ben trong (lo chu, hinh long) truoc khi cat duong bao ngoai"
-    Set ctl = AddButtonV20(des, "cmdPreview", "Xem truoc", 284, 613, 70, 23)
-    ctl.ControlTipText = "Xem truoc hinh cat + chay thu thu tu cat"
-    Set ctl = AddHintV20(des, "lblOrdNote", "Ap dung khi xuat PLT may cat decal (khong ap dung PLT tho cua Corel)", 14, 640, 340, 14)
+    ctl.ControlTipText = VN("None = gi\u1eef th\u1ee9 t\u1ef1 c\u1ee7a Corel; Reduce Feed = \u00edt ch\u1ea1y b\u0103ng t\u1ea3i; Reduce Travel = \u00edt di chuy\u1ec3n kh\u00f4ng c\u1eaft; Strip Mode = c\u1eaft xong t\u1eebng d\u1ea3i")
+    Set ctl = AddCheckV20(des, "chkOrdIn", VN("Trong tr\u01b0\u1edbc"), 188, 616, 92, 18, False)
+    ctl.ControlTipText = VN("C\u1eaft c\u00e1c \u0111\u01b0\u1eddng n\u1eb1m b\u00ean trong (l\u1ed7 ch\u1eef, h\u00ecnh l\u1ed3ng) tr\u01b0\u1edbc khi c\u1eaft \u0111\u01b0\u1eddng bao ngo\u00e0i")
+    Set ctl = AddButtonV20(des, "cmdPreview", VN("Xem tr\u01b0\u1edbc"), 284, 613, 70, 23)
+    ctl.ControlTipText = VN("Xem tr\u01b0\u1edbc h\u00ecnh c\u1eaft + ch\u1ea1y th\u1eed th\u1ee9 t\u1ef1 c\u1eaft")
+    Set ctl = AddHintV20(des, "lblOrdNote", VN("\u00c1p d\u1ee5ng khi xu\u1ea5t PLT m\u00e1y c\u1eaft decal (kh\u00f4ng \u00e1p d\u1ee5ng PLT th\u00f4 c\u1ee7a Corel)"), 14, 640, 340, 14)
 
     ' ===== DUONG MAY NET DUT =====
     stage = "Tao DUONG MAY"
-    Set ctl = AddTitleV20(des, "lblStTitle", "DUONG MAY NET DUT (chon vector -> bam nut Duong may)", 14, 660, 340, 16)
+    Set ctl = AddTitleV20(des, "lblStTitle", VN("\u0110\u01af\u1edcNG MAY N\u00c9T \u0110\u1ee8T (ch\u1ecdn vector -> b\u1ea5m n\u00fat \u0110\u01b0\u1eddng may)"), 14, 660, 340, 16)
     AddLineV20 des, "linSt", 14, 678, 340
-    Set ctl = AddLabelV20(des, "lblStDash", "Net lien:", 14, 689, 50, 18)
+    Set ctl = AddLabelV20(des, "lblStDash", VN("N\u00e9t li\u1ec1n:"), 14, 689, 50, 18)
     Set ctl = AddTextV20(des, "txtStDash", "3", 66, 686, 34, 21)
     Set ctl = AddLabelV20(des, "lblStDashMM", "mm", 103, 689, 22, 18)
-    Set ctl = AddLabelV20(des, "lblStGap", "Net dut (ho):", 136, 689, 70, 18)
+    Set ctl = AddLabelV20(des, "lblStGap", VN("N\u00e9t \u0111\u1ee9t (h\u1edf):"), 136, 689, 70, 18)
     Set ctl = AddTextV20(des, "txtStGap", "2", 208, 686, 34, 21)
     Set ctl = AddLabelV20(des, "lblStGapMM", "mm", 245, 689, 22, 18)
-    Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 712, 120, 18, False)
-    Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 712, 190, 18, True)
+    Set ctl = AddCheckV20(des, "chkStKeep", VN("Gi\u1eef \u0111\u01b0\u1eddng g\u1ed1c"), 14, 712, 120, 18, False)
+    Set ctl = AddCheckV20(des, "chkStEven", VN("Chia \u0111\u1ec1u (kh\u00f4ng c\u1ee5t n\u00e9t cu\u1ed1i)"), 140, 712, 190, 18, True)
 
     ' ===== CHIA PASS =====
     stage = "Tao CHIA PASS"
-    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 742, 340, 16)
+    Set ctl = AddTitleV20(des, "lblPassTitle", VN("CHIA PASS (\u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb) - ch\u1ecdn c\u00e1ch chia"), 14, 742, 340, 16)
     AddLineV20 des, "linPass", 14, 760, 340
-    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 770, 108, 18, True)
+    Set ctl = AddOptionV20(des, "optPassCnt", VN("Chia theo s\u1ed1 l\u01b0\u1ee3ng:"), 14, 770, 108, 18, True)
     ctl.GroupName = "grpPassMode"
     Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 767, 40, 21)
-    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 770, 190, 18)
-    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 794, 90, 18, False)
+    Set ctl = AddLabelV20(des, "lblPassCntu", VN("pass (c\u00f9ng \u00f4 Pass tr\u00ean c\u00f9ng)"), 170, 770, 190, 18)
+    Set ctl = AddOptionV20(des, "optPassMM", VN("Chia theo mm:"), 14, 794, 90, 18, False)
     ctl.GroupName = "grpPassMode"
     Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 791, 50, 21)
-    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 794, 200, 18)
+    Set ctl = AddLabelV20(des, "lblPassMMu", VN("mm / pass (\u0111o\u1ea1n cu\u1ed1i = ph\u1ea7n c\u00f2n l\u1ea1i)"), 162, 794, 200, 18)
 
     ' ===== XEM TRUOC (panel ben phai, chi hien khi bam Xem truoc) =====
     stage = "Tao XEM TRUOC"
-    Set ctl = AddTitleV20(des, "lblPvTitle", "XEM TRUOC", 14, 104, 80, 16)
-    Set ctl = AddLabelV20(des, "lblOrd2", "Che do cat:", 140, 106, 62, 16)
+    Set ctl = AddTitleV20(des, "lblPvTitle", VN("XEM TR\u01af\u1edaC"), 14, 104, 80, 16)
+    Set ctl = AddLabelV20(des, "lblOrd2", VN("Ch\u1ebf \u0111\u1ed9 c\u1eaft:"), 140, 106, 62, 16)
     Set ctl = AddComboV20(des, "cboOrder2", 204, 102, 118, 21)
-    ctl.ControlTipText = "None = giu thu tu cua Corel; Reduce Feed = it chay bang tai; Reduce Travel = it di chuyen khong cat; Strip Mode = cat xong tung dai"
-    Set ctl = AddCheckV20(des, "chkOrdIn2", "Trong truoc", 336, 104, 110, 18, False)
-    ctl.ControlTipText = "Cat cac duong nam ben trong (lo chu, hinh long) truoc khi cat duong bao ngoai"
-    Set ctl = AddHintV20(des, "lblPvHint", "Keo chuot de di chuyen, +/- phong to. Net cam = di chuyen khong cat, net do = dang cat", 14, 126, 436, 14)
+    ctl.ControlTipText = VN("None = gi\u1eef th\u1ee9 t\u1ef1 c\u1ee7a Corel; Reduce Feed = \u00edt ch\u1ea1y b\u0103ng t\u1ea3i; Reduce Travel = \u00edt di chuy\u1ec3n kh\u00f4ng c\u1eaft; Strip Mode = c\u1eaft xong t\u1eebng d\u1ea3i")
+    Set ctl = AddCheckV20(des, "chkOrdIn2", VN("Trong tr\u01b0\u1edbc"), 336, 104, 110, 18, False)
+    ctl.ControlTipText = VN("C\u1eaft c\u00e1c \u0111\u01b0\u1eddng n\u1eb1m b\u00ean trong (l\u1ed7 ch\u1eef, h\u00ecnh l\u1ed3ng) tr\u01b0\u1edbc khi c\u1eaft \u0111\u01b0\u1eddng bao ngo\u00e0i")
+    Set ctl = AddHintV20(des, "lblPvHint", VN("K\u00e9o chu\u1ed9t \u0111\u1ec3 di chuy\u1ec3n, +/- ph\u00f3ng to. N\u00e9t cam = di chuy\u1ec3n kh\u00f4ng c\u1eaft, n\u00e9t \u0111\u1ecf = \u0111ang c\u1eaft"), 14, 126, 436, 14)
     Set ctl = des.Controls.Add("Forms.Image.1", "imgPrev", True)
     ctl.Left = 14: ctl.Top = 144: ctl.Width = 400: ctl.Height = 222
     ctl.BorderStyle = 1
@@ -361,19 +392,19 @@ Public Sub QR4Marks_SetupUI_V20()
     ctl.PictureSizeMode = 3
     ctl.PictureAlignment = 2
     Set ctl = AddButtonV20(des, "cmdPvIn", "+", 422, 144, 28, 28)
-    ctl.ControlTipText = "Phong to"
+    ctl.ControlTipText = VN("Ph\u00f3ng to")
     Set ctl = AddButtonV20(des, "cmdPvOut", "-", 422, 176, 28, 28)
-    ctl.ControlTipText = "Thu nho"
+    ctl.ControlTipText = VN("Thu nh\u1ecf")
     Set ctl = AddButtonV20(des, "cmdPvFit", "[ ]", 422, 208, 28, 28)
-    ctl.ControlTipText = "Vua khung"
-    Set ctl = AddButtonV20(des, "cmdPvRefresh", "Cap nhat", 14, 374, 70, 24)
-    ctl.ControlTipText = "Doc lai vung chon dang chon trong Corel"
-    Set ctl = AddButtonV20(des, "cmdPvPlay", "Chay thu", 88, 374, 70, 24)
-    Set ctl = AddButtonV20(des, "cmdPvNext", "Buoc tiep", 162, 374, 70, 24)
-    Set ctl = AddLabelV20(des, "lblPvSpd", "Toc do:", 244, 378, 40, 18)
+    ctl.ControlTipText = VN("V\u1eeba khung")
+    Set ctl = AddButtonV20(des, "cmdPvRefresh", VN("C\u1eadp nh\u1eadt"), 14, 374, 70, 24)
+    ctl.ControlTipText = VN("\u0110\u1ecdc l\u1ea1i v\u00f9ng ch\u1ecdn \u0111ang ch\u1ecdn trong Corel")
+    Set ctl = AddButtonV20(des, "cmdPvPlay", VN("Ch\u1ea1y th\u1eed"), 88, 374, 70, 24)
+    Set ctl = AddButtonV20(des, "cmdPvNext", VN("B\u01b0\u1edbc ti\u1ebfp"), 162, 374, 70, 24)
+    Set ctl = AddLabelV20(des, "lblPvSpd", VN("T\u1ed1c \u0111\u1ed9:"), 244, 378, 40, 18)
     Set ctl = AddComboV20(des, "cboPvSpd", 286, 375, 56, 21)
-    Set ctl = AddCheckV20(des, "chkPvTravel", "Hien duong di chuyen", 14, 404, 150, 18, True)
-    Set ctl = AddButtonV20(des, "cmdPvClose", "Dong", 380, 374, 70, 24)
+    Set ctl = AddCheckV20(des, "chkPvTravel", VN("Hi\u1ec7n \u0111\u01b0\u1eddng di chuy\u1ec3n"), 14, 404, 150, 18, True)
+    Set ctl = AddButtonV20(des, "cmdPvClose", VN("\u0110\u00f3ng"), 380, 374, 70, 24)
     Set ctl = AddLabelV20(des, "lblPvStep", "", 200, 405, 120, 16)
     Set ctl = AddLabelV20(des, "lblPvStat", "", 14, 426, 436, 34)
 
@@ -389,6 +420,9 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_SetSettingsOpen_V20 Me, False" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
+    formCode = formCode & "Private Sub UserForm_Activate()" & vbCrLf
+    formCode = formCode & "  QR4Marks_FixTitle_V20" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub txtPassN_Change()" & vbCrLf
     formCode = formCode & "  On Error Resume Next" & vbCrLf
     formCode = formCode & "  If CStr(Me.txtPassCnt.Value) <> CStr(Me.txtPassN.Value) Then Me.txtPassCnt.Value = Me.txtPassN.Value" & vbCrLf
@@ -524,10 +558,10 @@ EH:
         If StrComp(CStr(comp.Name), FORM_NAME_V20, vbTextCompare) <> 0 Then prj.VBComponents.Remove comp
     End If
     On Error GoTo 0
-    MsgBox "Loi " & errNo & ": " & errTxt & vbCrLf & vbCrLf & _
-           "Dung tai buoc: " & stage & vbCrLf & _
-           "Neu vua chay RebuildUI: dong VBA Editor mo lai roi chay QR4Marks_SetupUI_V20.", _
-           vbCritical, "TAO GIAO DIEN - CHAN DOAN"
+    QR4Marks_Msg_V20 VN("L\u1ed7i ") & errNo & ": " & errTxt & vbCrLf & vbCrLf & _
+           VN("D\u1eebng t\u1ea1i b\u01b0\u1edbc: ") & stage & vbCrLf & _
+           VN("N\u1ebfu v\u1eeba ch\u1ea1y RebuildUI: \u0111\u00f3ng VBA Editor m\u1edf l\u1ea1i r\u1ed3i ch\u1ea1y QR4Marks_SetupUI_V20."), _
+           vbCritical, VN("T\u1ea0O GIAO DI\u1ec6N - CH\u1ea8N \u0110O\u00c1N")
 End Sub
 
 
@@ -576,10 +610,10 @@ Public Sub QR4Marks_Show_V20()
     Exit Sub
 
 EH:
-    MsgBox "Khong mo duoc " & FORM_NAME_V20 & "." & vbCrLf & _
-           "Loi " & Err.Number & ": " & Err.Description & vbCrLf & _
-           "Hay chay QR4Marks_SetupUI_V20 truoc.", _
-           vbExclamation, "Tao diem nhan dien thong minh"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng m\u1edf \u0111\u01b0\u1ee3c ") & FORM_NAME_V20 & "." & vbCrLf & _
+           VN("L\u1ed7i ") & Err.Number & ": " & Err.Description & vbCrLf & _
+           VN("H\u00e3y ch\u1ea1y QR4Marks_SetupUI_V20 tr\u01b0\u1edbc."), _
+           vbExclamation, VN("T\u1ea1o \u0111i\u1ec3m nh\u1eadn di\u1ec7n th\u00f4ng minh")
 End Sub
 
 
@@ -784,9 +818,9 @@ Public Sub QR4Marks_ResetSettings_V20()
     On Error Resume Next
     DeleteSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20
 
-    MsgBox "Da xoa thong so da luu." & vbCrLf & _
-           "Lan mo tiep theo se ve mac dinh: QR 16 mm, mark 5 mm, ma vach tat va duong dan PLT mac dinh.", _
-           vbInformation, "Tao diem nhan dien thong minh"
+    QR4Marks_Msg_V20 VN("\u0110\u00e3 x\u00f3a th\u00f4ng s\u1ed1 \u0111\u00e3 l\u01b0u.") & vbCrLf & _
+           VN("L\u1ea7n m\u1edf ti\u1ebfp theo s\u1ebd v\u1ec1 m\u1eb7c \u0111\u1ecbnh: QR 16 mm, mark 5 mm, m\u00e3 v\u1ea1ch t\u1eaft v\u00e0 \u0111\u01b0\u1eddng d\u1eabn PLT m\u1eb7c \u0111\u1ecbnh."), _
+           vbInformation, VN("T\u1ea1o \u0111i\u1ec3m nh\u1eadn di\u1ec7n th\u00f4ng minh")
 End Sub
 
 
@@ -834,7 +868,7 @@ Public Sub QR4Marks_BrowsePLTFolder_V20(ByVal f As Object)
     End If
 
     Set sh = CreateObject("Shell.Application")
-    Set folderObj = sh.BrowseForFolder(0, "Chon thu muc xuat file PLT", 0, startPath)
+    Set folderObj = sh.BrowseForFolder(0, VN("Ch\u1ecdn th\u01b0 m\u1ee5c xu\u1ea5t file PLT"), 0, startPath)
 
     If folderObj Is Nothing Then Exit Sub
 
@@ -842,9 +876,9 @@ Public Sub QR4Marks_BrowsePLTFolder_V20(ByVal f As Object)
     Exit Sub
 
 EH:
-    MsgBox "Khong mo duoc hop thoai chon thu muc." & vbCrLf & _
-           "Loi " & Err.Number & ": " & Err.Description, _
-           vbExclamation, "DUONG DAN PLT"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng m\u1edf \u0111\u01b0\u1ee3c h\u1ed9p tho\u1ea1i ch\u1ecdn th\u01b0 m\u1ee5c.") & vbCrLf & _
+           VN("L\u1ed7i ") & Err.Number & ": " & Err.Description, _
+           vbExclamation, VN("\u0110\u01af\u1edcNG D\u1eaaN PLT")
 End Sub
 
 
@@ -874,14 +908,14 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     On Error GoTo EH
 
     If Documents.Count = 0 Then
-        MsgBox "Chua co tai lieu CorelDRAW.", vbExclamation, "XUAT PLT"
+        QR4Marks_Msg_V20 VN("Ch\u01b0a c\u00f3 t\u00e0i li\u1ec7u CorelDRAW."), vbExclamation, VN("XU\u1ea4T PLT")
         Exit Sub
     End If
 
     If ActiveSelectionRange.Count = 0 Then
-        MsgBox "Chua co vung chon de xuat PLT." & vbCrLf & _
-               "Hay chon cum cong viec can xuat (QR co hay khong deu duoc).", _
-               vbExclamation, "XUAT PLT"
+        QR4Marks_Msg_V20 VN("Ch\u01b0a c\u00f3 v\u00f9ng ch\u1ecdn \u0111\u1ec3 xu\u1ea5t PLT.") & vbCrLf & _
+               VN("H\u00e3y ch\u1ecdn c\u1ee5m c\u00f4ng vi\u1ec7c c\u1ea7n xu\u1ea5t (c\u00f3 QR hay kh\u00f4ng \u0111\u1ec1u \u0111\u01b0\u1ee3c)."), _
+               vbExclamation, VN("XU\u1ea4T PLT")
         Exit Sub
     End If
 
@@ -898,10 +932,10 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     Next s
 
     If qrList.Count > 1 Then
-        MsgBox "VUNG CHON CO " & CStr(qrList.Count) & " MA QR." & vbCrLf & vbCrLf & _
-               "Khong xuat PLT de tranh xuat nham." & vbCrLf & _
-               "Hay thu hep vung chon de chi con DUNG 1 ma QR.", _
-               vbCritical, "PHAT HIEN NHIEU QR"
+        QR4Marks_Msg_V20 VN("V\u00d9NG CH\u1eccN C\u00d3 ") & CStr(qrList.Count) & " MA QR." & vbCrLf & vbCrLf & _
+               VN("Kh\u00f4ng xu\u1ea5t PLT \u0111\u1ec3 tr\u00e1nh xu\u1ea5t nh\u1ea7m.") & vbCrLf & _
+               VN("H\u00e3y thu h\u1eb9p v\u00f9ng ch\u1ecdn \u0111\u1ec3 ch\u1ec9 c\u00f2n \u0110\u00daNG 1 m\u00e3 QR."), _
+               vbCritical, VN("PH\u00c1T HI\u1ec6N NHI\u1ec0U QR")
         Exit Sub
     End If
 
@@ -910,16 +944,16 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
         qrText = QR4Marks_QRTextFromShape_V20(qrShape)
 
         If Len(qrText) = 0 Then
-            MsgBox "Tim thay QR nhung khong doc duoc ten ma QR." & vbCrLf & _
-                   "QR phai duoc tao boi GMS va co ten dang QRDATA_<MA>.", _
-                   vbExclamation, "KIEM TRA QR"
+            QR4Marks_Msg_V20 VN("T\u00ecm th\u1ea5y QR nh\u01b0ng kh\u00f4ng \u0111\u1ecdc \u0111\u01b0\u1ee3c t\u00ean m\u00e3 QR.") & vbCrLf & _
+                   VN("QR ph\u1ea3i \u0111\u01b0\u1ee3c t\u1ea1o b\u1edfi GMS v\u00e0 c\u00f3 t\u00ean d\u1ea1ng QRDATA_<MA>."), _
+                   vbExclamation, VN("KI\u1ec2M TRA QR")
             Exit Sub
         End If
 
         fileBase = SafeFileNameV20(qrText)
 
         If Len(fileBase) = 0 Then
-            MsgBox "Ma QR khong hop le de dat ten file PLT.", vbExclamation, "XUAT PLT"
+            QR4Marks_Msg_V20 VN("M\u00e3 QR kh\u00f4ng h\u1ee3p l\u1ec7 \u0111\u1ec3 \u0111\u1eb7t t\u00ean file PLT."), vbExclamation, VN("XU\u1ea4T PLT")
             Exit Sub
         End If
 
@@ -940,15 +974,15 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     folderPath = Trim$(CStr(f.txtPLTPath.Value))
 
     If Len(folderPath) = 0 Then
-        MsgBox "Chua chi dinh thu muc xuat PLT." & vbCrLf & _
-               "Hay bam nut ... tren GMS de chon thu muc.", _
-               vbExclamation, "XUAT PLT"
+        QR4Marks_Msg_V20 VN("Ch\u01b0a ch\u1ec9 \u0111\u1ecbnh th\u01b0 m\u1ee5c xu\u1ea5t PLT.") & vbCrLf & _
+               VN("H\u00e3y b\u1ea5m n\u00fat ... tr\u00ean GMS \u0111\u1ec3 ch\u1ecdn th\u01b0 m\u1ee5c."), _
+               vbExclamation, VN("XU\u1ea4T PLT")
         Exit Sub
     End If
 
     If Not QR4Marks_FolderExists_V20(folderPath) Then
-        MsgBox "Thu muc xuat PLT khong ton tai:" & vbCrLf & folderPath, _
-               vbExclamation, "XUAT PLT"
+        QR4Marks_Msg_V20 VN("Th\u01b0 m\u1ee5c xu\u1ea5t PLT kh\u00f4ng t\u1ed3n t\u1ea1i:") & vbCrLf & folderPath, _
+               vbExclamation, VN("XU\u1ea4T PLT")
         Exit Sub
     End If
 
@@ -976,7 +1010,7 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
             bcNum = QR4Marks_BarcodeValue_V20(CStr(f.txtBCValue.Value))
         End If
         If bcNum = 0 Then
-            MsgBox "So ma vach khong hop le (can 1-9999).", vbExclamation, "XUAT PLT"
+            QR4Marks_Msg_V20 VN("S\u1ed1 m\u00e3 v\u1ea1ch kh\u00f4ng h\u1ee3p l\u1ec7 (c\u1ea7n 1-9999)."), vbExclamation, VN("XU\u1ea4T PLT")
             Exit Sub
         End If
         fileBase = Format$(bcNum, "0000") & "-" & fileBase
@@ -985,8 +1019,8 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     pltPath = folderPath & fileBase & ".plt"
 
     If Len(Dir$(pltPath)) > 0 Then
-        ans = MsgBox("File da ton tai:" & vbCrLf & pltPath & vbCrLf & vbCrLf & _
-                     "Ghi de file nay?", vbYesNo + vbQuestion, "XUAT PLT")
+        ans = QR4Marks_Msg_V20(VN("File \u0111\u00e3 t\u1ed3n t\u1ea1i:") & vbCrLf & pltPath & vbCrLf & vbCrLf & _
+                     VN("Ghi \u0111\u00e8 file n\u00e0y?"), vbYesNo + vbQuestion, VN("XU\u1ea4T PLT"))
         If ans <> vbYes Then Exit Sub
 
         On Error Resume Next
@@ -1083,26 +1117,26 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
 
     Dim bcNote As String
     If bcList.Count > 0 Then
-        bcNote = vbCrLf & "Ma vach SWPBarCode (" & CStr(bcList.Count) & ") cung KHONG duoc xuat kem PLT."
+        bcNote = vbCrLf & VN("M\u00e3 v\u1ea1ch SWPBarCode (") & CStr(bcList.Count) & VN(") c\u0169ng KH\u00d4NG \u0111\u01b0\u1ee3c xu\u1ea5t k\u00e8m PLT.")
     End If
 
     If qrShape Is Nothing Then
-        If midOn Then bcNote = bcNote & vbCrLf & "Da sinh penfile.txt cung thu muc."
-        MsgBox "Da xuat PLT:" & vbCrLf & pltPath & vbCrLf & vbCrLf & _
-               "Vung chon khong co QR, ten file lay tu o Ma / ngay gio." & bcNote, _
-               vbInformation, "XUAT PLT"
+        If midOn Then bcNote = bcNote & vbCrLf & VN("\u0110\u00e3 sinh penfile.txt c\u00f9ng th\u01b0 m\u1ee5c.")
+        QR4Marks_Msg_V20 VN("\u0110\u00e3 xu\u1ea5t PLT:") & vbCrLf & pltPath & vbCrLf & vbCrLf & _
+               VN("V\u00f9ng ch\u1ecdn kh\u00f4ng c\u00f3 QR, t\u00ean file l\u1ea5y t\u1eeb \u00f4 M\u00e3 / ng\u00e0y gi\u1edd.") & bcNote, _
+               vbInformation, VN("XU\u1ea4T PLT")
     Else
-        If midOn Then bcNote = bcNote & vbCrLf & "Da sinh penfile.txt cung thu muc."
-        MsgBox "Da xuat PLT:" & vbCrLf & pltPath & vbCrLf & vbCrLf & _
-               "Ten file lay tu QR trong VUNG CHON: " & qrText & vbCrLf & _
-               "QR KHONG duoc xuat kem PLT." & bcNote, _
-               vbInformation, "XUAT PLT"
+        If midOn Then bcNote = bcNote & vbCrLf & VN("\u0110\u00e3 sinh penfile.txt c\u00f9ng th\u01b0 m\u1ee5c.")
+        QR4Marks_Msg_V20 VN("\u0110\u00e3 xu\u1ea5t PLT:") & vbCrLf & pltPath & vbCrLf & vbCrLf & _
+               VN("T\u00ean file l\u1ea5y t\u1eeb QR trong V\u00d9NG CH\u1eccN: ") & qrText & vbCrLf & _
+               VN("QR KH\u00d4NG \u0111\u01b0\u1ee3c xu\u1ea5t k\u00e8m PLT.") & bcNote, _
+               vbInformation, VN("XU\u1ea4T PLT")
     End If
     Exit Sub
 
 EH:
     Dim ehMsg As String
-    ehMsg = "Loi " & Err.Number & ": " & Err.Description
+    ehMsg = VN("L\u1ed7i ") & Err.Number & ": " & Err.Description
 
     On Error Resume Next
     If qrHidden Then
@@ -1117,8 +1151,8 @@ EH:
         ActiveWindow.Refresh
     End If
 
-    MsgBox "Khong xuat duoc PLT." & vbCrLf & ehMsg, _
-           vbCritical, "XUAT PLT"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng xu\u1ea5t \u0111\u01b0\u1ee3c PLT.") & vbCrLf & ehMsg, _
+           vbCritical, VN("XU\u1ea4T PLT")
 End Sub
 
 
@@ -1640,7 +1674,7 @@ Private Sub QR4Marks_ConvertPltFile_V20(ByVal rawPath As String, ByVal outPath A
 
     res = QR4Marks_HpglToSwp_V20(txt, bc, skipArrow, ordMode, ordIns)
     If Len(res) = 0 Then
-        Err.Raise vbObjectError + 513, "ConvertPlt", "Khong co duong cat (SP khac 8) trong vung chon."
+        Err.Raise vbObjectError + 513, "ConvertPlt", VN("Kh\u00f4ng c\u00f3 \u0111\u01b0\u1eddng c\u1eaft (SP kh\u00e1c 8) trong v\u00f9ng ch\u1ecdn.")
     End If
 
     ff = FreeFile
@@ -1721,12 +1755,12 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
     On Error GoTo EH
 
     If Documents.Count = 0 Then
-        MsgBox "Chua co tai lieu CorelDRAW.", vbExclamation
+        QR4Marks_Msg_V20 VN("Ch\u01b0a c\u00f3 t\u00e0i li\u1ec7u CorelDRAW."), vbExclamation
         Exit Sub
     End If
 
     If ActiveSelectionRange.Count = 0 Then
-        MsgBox "Hay CHON doi tuong can dat QR + 4 mark truoc.", vbExclamation, "QR + 4 Mark"
+        QR4Marks_Msg_V20 VN("H\u00e3y CH\u1eccN \u0111\u1ed1i t\u01b0\u1ee3ng c\u1ea7n \u0111\u1eb7t QR + 4 mark tr\u01b0\u1edbc."), vbExclamation, VN("QR + 4 Mark")
         Exit Sub
     End If
 
@@ -1739,11 +1773,11 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
 
     target.GetBoundingBox bx, by, bw, bh, True
 
-    qrSize = NumValueV20(f.txtQRSize.Value, "QR Size")
+    qrSize = NumValueV20(f.txtQRSize.Value, VN("K\u00edch th\u01b0\u1edbc QR"))
     qrOffX = NumValueV20(f.txtQROffX.Value, "QR X")
     qrOffY = NumValueV20(f.txtQROffY.Value, "QR Y")
 
-    markDia = NumValueV20(f.txtMarkDia.Value, "Duong kinh mark")
+    markDia = NumValueV20(f.txtMarkDia.Value, VN("\u0110\u01b0\u1eddng k\u00ednh mark"))
     markOffX = NumValueV20(f.txtMarkOffX.Value, "Offset X")
     markOffY = NumValueV20(f.txtMarkOffY.Value, "Offset Y")
 
@@ -1752,24 +1786,24 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
     If f.chkQR.Value Then
 
         If Len(qrText) = 0 Then
-            MsgBox "Ma QR dang trong.", vbExclamation, "QR"
+            QR4Marks_Msg_V20 VN("M\u00e3 QR \u0111ang tr\u1ed1ng."), vbExclamation, "QR"
             GoTo CleanExit
         End If
 
         If Not QRTextSupportedV20(qrText) Then
-            MsgBox "V17 ho tro ma QR toi da 17 ky tu ASCII." & vbCrLf & _
-                   "Ma hien tai dai hon 17 ky tu hoac co ky tu Unicode.", _
+            QR4Marks_Msg_V20 VN("V17 h\u1ed7 tr\u1ee3 m\u00e3 QR t\u1ed1i \u0111a 17 k\u00fd t\u1ef1 ASCII.") & vbCrLf & _
+                   VN("M\u00e3 hi\u1ec7n t\u1ea1i d\u00e0i h\u01a1n 17 k\u00fd t\u1ef1 ho\u1eb7c c\u00f3 k\u00fd t\u1ef1 Unicode."), _
                    vbExclamation, "QR"
             GoTo CleanExit
         End If
 
         If qrSize <= 0 Then
-            MsgBox "QR Size phai > 0.", vbExclamation
+            QR4Marks_Msg_V20 VN("K\u00edch th\u01b0\u1edbc QR ph\u1ea3i > 0."), vbExclamation
             GoTo CleanExit
         End If
 
         If qrSize > bw Or qrSize > bh Then
-            MsgBox "QR lon hon doi tuong dang chon.", vbExclamation
+            QR4Marks_Msg_V20 VN("QR l\u1edbn h\u01a1n \u0111\u1ed1i t\u01b0\u1ee3ng \u0111ang ch\u1ecdn."), vbExclamation
             GoTo CleanExit
         End If
     End If
@@ -1777,17 +1811,17 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
     If f.chkMarks.Value Then
 
         If markDia <= 0 Then
-            MsgBox "Duong kinh mark phai > 0.", vbExclamation
+            QR4Marks_Msg_V20 VN("\u0110\u01b0\u1eddng k\u00ednh mark ph\u1ea3i > 0."), vbExclamation
             GoTo CleanExit
         End If
 
         If markDia + 2 * markOffX > bw Then
-            MsgBox "Mark/Offset X qua lon so voi doi tuong.", vbExclamation
+            QR4Marks_Msg_V20 VN("Mark/Offset X qu\u00e1 l\u1edbn so v\u1edbi \u0111\u1ed1i t\u01b0\u1ee3ng."), vbExclamation
             GoTo CleanExit
         End If
 
         If markDia + 2 * markOffY > bh Then
-            MsgBox "Mark/Offset Y qua lon so voi doi tuong.", vbExclamation
+            QR4Marks_Msg_V20 VN("Mark/Offset Y qu\u00e1 l\u1edbn so v\u1edbi \u0111\u1ed1i t\u01b0\u1ee3ng."), vbExclamation
             GoTo CleanExit
         End If
     End If
@@ -1798,8 +1832,8 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
         bcValue = QR4Marks_BarcodeValue_V20(CStr(f.txtBCValue.Value))
 
         If bcValue < 1 Or bcValue > 9999 Then
-            MsgBox "So ma vach phai tu 0001 den 9999 (toi da 4 chu so)." & vbCrLf & _
-                   "Bam 'Ngau nhien' de tao so moi.", vbExclamation, "MA VACH"
+            QR4Marks_Msg_V20 VN("S\u1ed1 m\u00e3 v\u1ea1ch ph\u1ea3i t\u1eeb 0001 \u0111\u1ebfn 9999 (t\u1ed1i \u0111a 4 ch\u1eef s\u1ed1).") & vbCrLf & _
+                   VN("B\u1ea5m 'Ng\u1eabu nhi\u00ean' \u0111\u1ec3 t\u1ea1o s\u1ed1 m\u1edbi."), vbExclamation, VN("M\u00c3 V\u1ea0CH")
             GoTo CleanExit
         End If
 
@@ -1811,10 +1845,10 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
         Next sh
 
         If oldBCList.Count > 0 Then
-            If MsgBox("Vung chon DA CO ma vach: " & CStr(oldBCList.Item(1).Name) & vbCrLf & vbCrLf & _
-                      "SignWorkPro chi doc 1 ma vach trong vung chon." & vbCrLf & _
-                      "Van tao them ma vach " & Format$(bcValue, "0000") & "?", _
-                      vbYesNo + vbExclamation, "MA VACH") <> vbYes Then
+            If QR4Marks_Msg_V20(VN("V\u00f9ng ch\u1ecdn \u0110\u00c3 C\u00d3 m\u00e3 v\u1ea1ch: ") & CStr(oldBCList.Item(1).Name) & vbCrLf & vbCrLf & _
+                      VN("SignWorkPro ch\u1ec9 \u0111\u1ecdc 1 m\u00e3 v\u1ea1ch trong v\u00f9ng ch\u1ecdn.") & vbCrLf & _
+                      VN("V\u1eabn t\u1ea1o th\u00eam m\u00e3 v\u1ea1ch ") & Format$(bcValue, "0000") & "?", _
+                      vbYesNo + vbExclamation, VN("M\u00c3 V\u1ea0CH")) <> vbYes Then
                 GoTo CleanExit
             End If
         End If
@@ -1844,16 +1878,16 @@ Public Sub QR4Marks_CreateFromForm_V20(ByVal f As Object)
 
         If bcHoriz Then
             If fRight - fLeft < BC_MIN_LEN_V20 Then
-                MsgBox "Chieu NGANG cua " & IIf(swpMark Is Nothing, "doi tuong", "SWPMark") & _
-                       " nho hon " & CStr(BC_MIN_LEN_V20) & " mm, khong du cho ma vach." & vbCrLf & _
-                       "Hay chon huong Doc hoac doi tuong lon hon.", vbExclamation, "MA VACH"
+                QR4Marks_Msg_V20 VN("Chi\u1ec1u NGANG c\u1ee7a ") & IIf(swpMark Is Nothing, VN("\u0111\u1ed1i t\u01b0\u1ee3ng"), "SWPMark") & _
+                       VN(" nh\u1ecf h\u01a1n ") & CStr(BC_MIN_LEN_V20) & VN(" mm, kh\u00f4ng \u0111\u1ee7 cho m\u00e3 v\u1ea1ch.") & vbCrLf & _
+                       VN("H\u00e3y ch\u1ecdn h\u01b0\u1edbng D\u1ecdc ho\u1eb7c \u0111\u1ed1i t\u01b0\u1ee3ng l\u1edbn h\u01a1n."), vbExclamation, VN("M\u00c3 V\u1ea0CH")
                 GoTo CleanExit
             End If
         Else
             If fTop - fBottom < BC_MIN_LEN_V20 Then
-                MsgBox "Chieu DOC cua " & IIf(swpMark Is Nothing, "doi tuong", "SWPMark") & _
-                       " nho hon " & CStr(BC_MIN_LEN_V20) & " mm, khong du cho ma vach." & vbCrLf & _
-                       "Hay chon huong Ngang hoac doi tuong lon hon.", vbExclamation, "MA VACH"
+                QR4Marks_Msg_V20 VN("Chi\u1ec1u D\u1eccC c\u1ee7a ") & IIf(swpMark Is Nothing, VN("\u0111\u1ed1i t\u01b0\u1ee3ng"), "SWPMark") & _
+                       VN(" nh\u1ecf h\u01a1n ") & CStr(BC_MIN_LEN_V20) & VN(" mm, kh\u00f4ng \u0111\u1ee7 cho m\u00e3 v\u1ea1ch.") & vbCrLf & _
+                       VN("H\u00e3y ch\u1ecdn h\u01b0\u1edbng Ngang ho\u1eb7c \u0111\u1ed1i t\u01b0\u1ee3ng l\u1edbn h\u01a1n."), vbExclamation, VN("M\u00c3 V\u1ea0CH")
                 GoTo CleanExit
             End If
         End If
@@ -2047,13 +2081,13 @@ CleanExit:
 EH:
     Dim msg As String
 
-    msg = "Loi " & Err.Number & ": " & Err.Description
+    msg = VN("L\u1ed7i ") & Err.Number & ": " & Err.Description
 
     On Error Resume Next
     If commandStarted Then doc.EndCommandGroup
     If Not doc Is Nothing Then doc.Unit = oldUnit
 
-    MsgBox msg, vbCritical, "Tao diem nhan dien thong minh"
+    QR4Marks_Msg_V20 msg, vbCritical, VN("T\u1ea1o \u0111i\u1ec3m nh\u1eadn di\u1ec7n th\u00f4ng minh")
 End Sub
 
 
@@ -2636,11 +2670,11 @@ Private Function NumValueV20(ByVal v As Variant, ByVal fieldName As String) As D
     s = Replace$(s, ",", ".")
 
     If Len(s) = 0 Then
-        Err.Raise vbObjectError + 900, , fieldName & " dang trong."
+        Err.Raise vbObjectError + 900, , fieldName & VN(" \u0111ang tr\u1ed1ng.")
     End If
 
     If Not IsNumeric(s) And Val(s) = 0 And s <> "0" And s <> "0.0" Then
-        Err.Raise vbObjectError + 901, , fieldName & " khong phai so."
+        Err.Raise vbObjectError + 901, , fieldName & VN(" kh\u00f4ng ph\u1ea3i s\u1ed1.")
     End If
 
     NumValueV20 = Val(s)
@@ -2800,6 +2834,8 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD12_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD13_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD14_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD15_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD16_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -2819,15 +2855,15 @@ Public Sub QR4Marks_RebuildUI_V20()
         End If
     Next c
 
-    MsgBox "Da xoa form cu (" & CStr(n) & ")." & vbCrLf & vbCrLf & _
-           "Bay gio hay chay tiep macro QR4Marks_SetupUI_V20 de dung giao dien moi.", _
-           vbInformation, "TAO LAI GIAO DIEN"
+    QR4Marks_Msg_V20 VN("\u0110\u00e3 x\u00f3a form c\u0169 (") & CStr(n) & ")." & vbCrLf & vbCrLf & _
+           VN("B\u00e2y gi\u1edd h\u00e3y ch\u1ea1y ti\u1ebfp macro QR4Marks_SetupUI_V20 \u0111\u1ec3 d\u1ef1ng giao di\u1ec7n m\u1edbi."), _
+           vbInformation, VN("T\u1ea0O L\u1ea0I GIAO DI\u1ec6N")
     Exit Sub
 
 EH:
-    MsgBox "Khong xoa duoc form cu: " & Err.Description & vbCrLf & vbCrLf & _
-           "Hay xoa thu cong form frmQR4MarksV20 (chuot phai -> Remove) roi chay QR4Marks_SetupUI_V20.", _
-           vbCritical, "TAO LAI GIAO DIEN"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng x\u00f3a \u0111\u01b0\u1ee3c form c\u0169: ") & Err.Description & vbCrLf & vbCrLf & _
+           VN("H\u00e3y x\u00f3a th\u1ee7 c\u00f4ng form frmQR4MarksV20 (chu\u1ed9t ph\u1ea3i -> Remove) r\u1ed3i ch\u1ea1y QR4Marks_SetupUI_V20."), _
+           vbCritical, VN("T\u1ea0O L\u1ea0I GIAO DI\u1ec6N")
 End Sub
 
 
@@ -2841,7 +2877,7 @@ Private Function AddIconButtonV20(ByVal des As Object, ByVal nm As String, ByVal
     c.Width = 46
     c.Height = 46
     c.WordWrap = True
-    c.Font.Name = "Segoe UI Symbol"
+    c.Font.Name = "Segoe UI"
     c.Font.Size = 9
     c.ControlTipText = tip
     Set AddIconButtonV20 = c
@@ -2926,7 +2962,7 @@ EH:
     f.chkQR.Value = oQR
     f.chkMarks.Value = oMk
     f.chkBarcode.Value = oBC
-    MsgBox "Loi " & Err.Number & ": " & Err.Description, vbCritical, "TAO NHANH"
+    QR4Marks_Msg_V20 VN("L\u1ed7i ") & Err.Number & ": " & Err.Description, vbCritical, VN("T\u1ea0O NHANH")
 End Sub
 
 
@@ -2960,9 +2996,9 @@ Private Sub QR4Marks_BarRun_V20(ByVal which As Long)
     Exit Sub
 
 EH:
-    MsgBox "Loi " & Err.Number & ": " & Err.Description & vbCrLf & _
-           "Neu chua co form, hay chay QR4Marks_SetupUI_V20 truoc.", _
-           vbExclamation, "QR4Marks - NUT NHANH"
+    QR4Marks_Msg_V20 VN("L\u1ed7i ") & Err.Number & ": " & Err.Description & vbCrLf & _
+           VN("N\u1ebfu ch\u01b0a c\u00f3 form, h\u00e3y ch\u1ea1y QR4Marks_SetupUI_V20 tr\u01b0\u1edbc."), _
+           vbExclamation, VN("QR4Marks - N\u00daT NHANH")
 End Sub
 
 Public Sub QR4Marks_BtnCreate_V20()
@@ -3077,14 +3113,14 @@ Private Sub QR4Marks_FillBar_V20(ByVal cb As Object, ByRef okCount As Long, ByRe
     Dim iconDir As String
     iconDir = QR4Marks_IconFolder_V20()
 
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_Show_V20", "QR4Marks", "Mo bang QR4Marks", "settings", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnCreate_V20", "Tao", "Tao QR / mark / ma vach theo cai dat", "create", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnQR_V20", "QR", "Chi tao QR vector", "qr", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnMark_V20", "Mark", "Chi tao 4 diem nhan dien tron", "mark", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnBarcode_V20", "Ma vach", "Chi tao ma vach may cat decal (SWPBarCode)", "barcode", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnExport_V20", "PLT", "Xuat PLT (ten file = ma QR)", "plt", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnStitch_V20", "Duong may", "Doi vector thanh duong may net dut", "stitch", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
-    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnMultiMark_V20", "Chia pass", "Chia diem dinh vi (so pass doc 2 canh)", "pass", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_Show_V20", "QR4Marks", VN("M\u1edf b\u1ea3ng QR4Marks"), "settings", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnCreate_V20", VN("T\u1ea1o"), VN("T\u1ea1o QR / mark / m\u00e3 v\u1ea1ch theo c\u00e0i \u0111\u1eb7t"), "create", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnQR_V20", "QR", VN("Ch\u1ec9 t\u1ea1o QR vector"), "qr", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnMark_V20", "Mark", VN("Ch\u1ec9 t\u1ea1o 4 \u0111i\u1ec3m nh\u1eadn di\u1ec7n tr\u00f2n"), "mark", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnBarcode_V20", VN("M\u00e3 v\u1ea1ch"), VN("Ch\u1ec9 t\u1ea1o m\u00e3 v\u1ea1ch m\u00e1y c\u1eaft decal (SWPBarCode)"), "barcode", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnExport_V20", "PLT", VN("Xu\u1ea5t PLT (t\u00ean file = m\u00e3 QR)"), "plt", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnStitch_V20", VN("\u0110\u01b0\u1eddng may"), VN("\u0110\u1ed5i vector th\u00e0nh \u0111\u01b0\u1eddng may n\u00e9t \u0111\u1ee9t"), "stitch", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnMultiMark_V20", VN("Chia pass"), VN("Chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb (s\u1ed1 pass d\u1ecdc 2 c\u1ea1nh)"), "pass", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
 End Sub
 
 
@@ -3129,15 +3165,15 @@ Public Sub QR4Marks_AddToolbar_V20()
 
     QR4Marks_FillBar_V20 cb, okCount, failCount
 
-    MsgBox "Da tao thanh cong cu '" & BAR_NAME_V20 & "': " & CStr(okCount) & " nut" & _
-           IIf(failCount > 0, ", loi " & CStr(failCount) & " nut", "") & "." & vbCrLf & vbCrLf & _
-           "Keo thanh nay len dong Property bar neu muon.", _
-           IIf(failCount > 0, vbExclamation, vbInformation), "QR4Marks - THANH CONG CU"
+    QR4Marks_Msg_V20 VN("\u0110\u00e3 t\u1ea1o thanh c\u00f4ng c\u1ee5 '") & BAR_NAME_V20 & "': " & CStr(okCount) & VN(" n\u00fat") & _
+           IIf(failCount > 0, VN(", l\u1ed7i ") & CStr(failCount) & VN(" n\u00fat"), "") & "." & vbCrLf & vbCrLf & _
+           VN("K\u00e9o thanh n\u00e0y l\u00ean d\u00f2ng Property bar n\u1ebfu mu\u1ed1n."), _
+           IIf(failCount > 0, vbExclamation, vbInformation), VN("QR4Marks - THANH C\u00d4NG C\u1ee4")
     Exit Sub
 
 EH:
-    MsgBox "Khong tao duoc thanh cong cu: " & Err.Number & " - " & Err.Description, _
-           vbCritical, "QR4Marks - THANH CONG CU"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c thanh c\u00f4ng c\u1ee5: ") & Err.Number & " - " & Err.Description, _
+           vbCritical, VN("QR4Marks - THANH C\u00d4NG C\u1ee4")
 End Sub
 
 
@@ -3151,23 +3187,23 @@ Public Sub QR4Marks_AddToPropertyBar_V20()
 
     Set cb = QR4Marks_FindBar_V20("Property", True)
     If cb Is Nothing Then
-        MsgBox "Khong tim thay Property bar trong danh sach thanh cong cu." & vbCrLf & _
-               "Hay dung QR4Marks_AddToolbar_V20 roi keo thanh nay len dong Property bar.", _
-               vbExclamation, "QR4Marks - PROPERTY BAR"
+        QR4Marks_Msg_V20 VN("Kh\u00f4ng t\u00ecm th\u1ea5y Property bar trong danh s\u00e1ch thanh c\u00f4ng c\u1ee5.") & vbCrLf & _
+               VN("H\u00e3y d\u00f9ng QR4Marks_AddToolbar_V20 r\u1ed3i k\u00e9o thanh n\u00e0y l\u00ean d\u00f2ng Property bar."), _
+               vbExclamation, VN("QR4Marks - PROPERTY BAR")
         Exit Sub
     End If
 
     QR4Marks_FillBar_V20 cb, okCount, failCount
 
-    MsgBox "Property bar '" & CStr(cb.Name) & "': them " & CStr(okCount) & " nut" & _
-           IIf(failCount > 0, ", loi " & CStr(failCount) & " nut", "") & ".", _
-           IIf(failCount > 0, vbExclamation, vbInformation), "QR4Marks - PROPERTY BAR"
+    QR4Marks_Msg_V20 VN("Property bar '") & CStr(cb.Name) & VN("': th\u00eam ") & CStr(okCount) & VN(" n\u00fat") & _
+           IIf(failCount > 0, VN(", l\u1ed7i ") & CStr(failCount) & VN(" n\u00fat"), "") & ".", _
+           IIf(failCount > 0, vbExclamation, vbInformation), VN("QR4Marks - PROPERTY BAR")
     Exit Sub
 
 EH:
-    MsgBox "Khong them duoc vao Property bar: " & Err.Number & " - " & Err.Description & vbCrLf & _
-           "Hay dung QR4Marks_AddToolbar_V20 roi keo thanh nay len dong Property bar.", _
-           vbExclamation, "QR4Marks - PROPERTY BAR"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng th\u00eam \u0111\u01b0\u1ee3c v\u00e0o Property bar: ") & Err.Number & " - " & Err.Description & vbCrLf & _
+           VN("H\u00e3y d\u00f9ng QR4Marks_AddToolbar_V20 r\u1ed3i k\u00e9o thanh n\u00e0y l\u00ean d\u00f2ng Property bar."), _
+           vbExclamation, VN("QR4Marks - PROPERTY BAR")
 End Sub
 
 
@@ -3178,9 +3214,9 @@ Public Sub QR4Marks_RemoveToolbar_V20()
     Set cb = QR4Marks_FindBar_V20(BAR_NAME_V20, False)
     If Not cb Is Nothing Then
         cb.Delete
-        MsgBox "Da xoa thanh cong cu '" & BAR_NAME_V20 & "'.", vbInformation, "QR4Marks - THANH CONG CU"
+        QR4Marks_Msg_V20 VN("\u0110\u00e3 x\u00f3a thanh c\u00f4ng c\u1ee5 '") & BAR_NAME_V20 & "'.", vbInformation, VN("QR4Marks - THANH C\u00d4NG C\u1ee4")
     Else
-        MsgBox "Chua co thanh cong cu '" & BAR_NAME_V20 & "'.", vbInformation, "QR4Marks - THANH CONG CU"
+        QR4Marks_Msg_V20 VN("Ch\u01b0a c\u00f3 thanh c\u00f4ng c\u1ee5 '") & BAR_NAME_V20 & "'.", vbInformation, VN("QR4Marks - THANH C\u00d4NG C\u1ee4")
     End If
 End Sub
 
@@ -3313,14 +3349,14 @@ Public Sub QR4Marks_Stitch_V20(ByVal f As Object)
     Set doc = ActiveDocument
     If doc Is Nothing Then Exit Sub
     If ActiveSelectionRange.Count = 0 Then
-        MsgBox "Hay chon vector (duong, hinh) can doi thanh duong may.", vbExclamation, "DUONG MAY"
+        QR4Marks_Msg_V20 VN("H\u00e3y ch\u1ecdn vector (\u0111\u01b0\u1eddng, h\u00ecnh) c\u1ea7n \u0111\u1ed5i th\u00e0nh \u0111\u01b0\u1eddng may."), vbExclamation, VN("\u0110\u01af\u1edcNG MAY")
         Exit Sub
     End If
 
-    dashL = NumValueV20(f.txtStDash.Value, "Net lien")
-    gapL = NumValueV20(f.txtStGap.Value, "Net dut (ho)")
-    If dashL <= 0 Then Err.Raise vbObjectError + 910, , "Net lien phai lon hon 0."
-    If gapL < 0 Then Err.Raise vbObjectError + 911, , "Net dut khong duoc am."
+    dashL = NumValueV20(f.txtStDash.Value, VN("N\u00e9t li\u1ec1n"))
+    gapL = NumValueV20(f.txtStGap.Value, VN("N\u00e9t \u0111\u1ee9t (h\u1edf)"))
+    If dashL <= 0 Then Err.Raise vbObjectError + 910, , VN("N\u00e9t li\u1ec1n ph\u1ea3i l\u1edbn h\u01a1n 0.")
+    If gapL < 0 Then Err.Raise vbObjectError + 911, , VN("N\u00e9t \u0111\u1ee9t kh\u00f4ng \u0111\u01b0\u1ee3c \u00e2m.")
     keepOrig = CBool(f.chkStKeep.Value)
     evenIt = CBool(f.chkStEven.Value)
 
@@ -3329,13 +3365,13 @@ Public Sub QR4Marks_Stitch_V20(ByVal f As Object)
         QR4Marks_StitchCollect_V20 sh, col
     Next sh
     If col.Count = 0 Then
-        MsgBox "Khong co vector hop le trong vung chon.", vbExclamation, "DUONG MAY"
+        QR4Marks_Msg_V20 VN("Kh\u00f4ng c\u00f3 vector h\u1ee3p l\u1ec7 trong v\u00f9ng ch\u1ecdn."), vbExclamation, VN("\u0110\u01af\u1edcNG MAY")
         Exit Sub
     End If
 
     oldUnit = doc.Unit
     doc.Unit = cdrMillimeter
-    doc.BeginCommandGroup "Duong may net dut"
+    doc.BeginCommandGroup VN("\u0110\u01b0\u1eddng may n\u00e9t \u0111\u1ee9t")
     cmdOpen = True
 
     For Each sh In col
@@ -3440,18 +3476,18 @@ Public Sub QR4Marks_Stitch_V20(ByVal f As Object)
     ActiveWindow.Refresh
 
     If made = 0 Then
-        MsgBox "Khong tao duoc net nao (duong qua ngan hoac khong phai duong cong).", vbExclamation, "DUONG MAY"
+        QR4Marks_Msg_V20 VN("Kh\u00f4ng t\u1ea1o \u0111\u01b0\u1ee3c n\u00e9t n\u00e0o (\u0111\u01b0\u1eddng qu\u00e1 ng\u1eafn ho\u1eb7c kh\u00f4ng ph\u1ea3i \u0111\u01b0\u1eddng cong)."), vbExclamation, VN("\u0110\u01af\u1edcNG MAY")
     End If
     Exit Sub
 
 EH:
     Dim msg As String
-    msg = "Loi " & Err.Number & ": " & Err.Description
+    msg = VN("L\u1ed7i ") & Err.Number & ": " & Err.Description
     On Error Resume Next
     If Not dup Is Nothing Then dup.Delete
     If cmdOpen Then doc.EndCommandGroup
     If Not doc Is Nothing Then doc.Unit = oldUnit
-    MsgBox msg, vbCritical, "DUONG MAY NET DUT"
+    QR4Marks_Msg_V20 msg, vbCritical, VN("\u0110\u01af\u1edcNG MAY N\u00c9T \u0110\u1ee8T")
 End Sub
 
 
@@ -3519,7 +3555,7 @@ Public Sub QR4Marks_MultiMark_V20()
     If Documents.Count = 0 Then Exit Sub
     Set doc = ActiveDocument
     If ActiveSelectionRange.Count = 0 Then
-        MsgBox "Hay chon cum cong viec (co san 4 mark) de chia diem dinh vi.", vbExclamation, "CHIA DIEM DINH VI"
+        QR4Marks_Msg_V20 VN("H\u00e3y ch\u1ecdn c\u1ee5m c\u00f4ng vi\u1ec7c (c\u00f3 s\u1eb5n 4 mark) \u0111\u1ec3 chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb."), vbExclamation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
         Exit Sub
     End If
     Set sel = ActiveSelectionRange
@@ -3530,8 +3566,8 @@ Public Sub QR4Marks_MultiMark_V20()
     Next s
 
     If corner.Count < 3 Then
-        MsgBox "Vung chon can co it nhat 3 mark goc (MARK_TL/TR/BL/BR)." & vbCrLf & _
-               "Hay bam nut Mark truoc, roi chon ca cum va chia diem.", vbExclamation, "CHIA DIEM DINH VI"
+        QR4Marks_Msg_V20 VN("V\u00f9ng ch\u1ecdn c\u1ea7n c\u00f3 \u00edt nh\u1ea5t 3 mark g\u00f3c (MARK_TL/TR/BL/BR).") & vbCrLf & _
+               VN("H\u00e3y b\u1ea5m n\u00fat Mark tr\u01b0\u1edbc, r\u1ed3i ch\u1ecdn c\u1ea3 c\u1ee5m v\u00e0 chia \u0111i\u1ec3m."), vbExclamation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
         Exit Sub
     End If
 
@@ -3545,7 +3581,7 @@ Public Sub QR4Marks_MultiMark_V20()
 
     If useMM Then
         If passMM <= 0 Then
-            MsgBox "Chieu dai moi pass (mm) phai lon hon 0.", vbExclamation, "CHIA DIEM DINH VI"
+            QR4Marks_Msg_V20 VN("Chi\u1ec1u d\u00e0i m\u1ed7i pass (mm) ph\u1ea3i l\u1edbn h\u01a1n 0."), vbExclamation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
             Exit Sub
         End If
     Else
@@ -3554,13 +3590,13 @@ Public Sub QR4Marks_MultiMark_V20()
         txt = Trim$(CStr(QR4Marks_GetForm_V20().txtPassN.Value))
         On Error GoTo EH
         If Len(txt) = 0 Then
-            txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
-                           GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+            QR4Marks_Msg_V20 VN("H\u00e3y nh\u1eadp s\u1ed1 pass (2-200) v\u00e0o \u00f4 Pass tr\u00ean thanh c\u00f4ng c\u1ee5."), vbExclamation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
+            Exit Sub
         End If
         If Len(txt) = 0 Then Exit Sub
         n = CLng(Val(txt))
         If n < 2 Or n > 200 Then
-            MsgBox "So doan phai tu 2 den 200.", vbExclamation, "CHIA DIEM DINH VI"
+            QR4Marks_Msg_V20 VN("S\u1ed1 \u0111o\u1ea1n ph\u1ea3i t\u1eeb 2 \u0111\u1ebfn 200."), vbExclamation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
             Exit Sub
         End If
         SaveSetting "OngVietCorel", "MultiMark", "Pass", CStr(n)
@@ -3568,7 +3604,7 @@ Public Sub QR4Marks_MultiMark_V20()
 
     oldUnit = doc.Unit
     doc.Unit = cdrMillimeter
-    doc.BeginCommandGroup "Chia diem dinh vi"
+    doc.BeginCommandGroup VN("Chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb")
     cmdOpen = True
 
     For i = 1 To corner.Count
@@ -3591,8 +3627,8 @@ Public Sub QR4Marks_MultiMark_V20()
     If useMM Then
         stepY = passMM
         n = CLng(Int((yMax - yMin) / passMM - 0.0001)) + 1
-        If n < 2 Then Err.Raise vbObjectError + 921, , "Chieu cao khung (" & Format$(yMax - yMin, "0.0") & " mm) khong lon hon " & CStr(passMM) & " mm/pass."
-        If n > 200 Then Err.Raise vbObjectError + 922, , "Chia ra " & CStr(n) & " pass (toi da 200). Hay tang mm/pass."
+        If n < 2 Then Err.Raise vbObjectError + 921, , VN("Chi\u1ec1u cao khung (") & Format$(yMax - yMin, "0.0") & VN(" mm) kh\u00f4ng l\u1edbn h\u01a1n ") & CStr(passMM) & VN(" mm/pass.")
+        If n > 200 Then Err.Raise vbObjectError + 922, , VN("Chia ra ") & CStr(n) & VN(" pass (t\u1ed1i \u0111a 200). H\u00e3y t\u0103ng mm/pass.")
     Else
         stepY = (yMax - yMin) / n
     End If
@@ -3650,17 +3686,17 @@ Public Sub QR4Marks_MultiMark_V20()
     doc.ClearSelection
     srAll.CreateSelection
     ActiveWindow.Refresh
-    MsgBox "Da them " & CStr(made) & " diem dinh vi trung gian (" & CStr(n) & " doan" & IIf(useMM, ", " & CStr(passMM) & " mm/pass", "") & ")." & vbCrLf & _
-           "Khi xuat PLT se sinh them penfile.txt.", vbInformation, "CHIA DIEM DINH VI"
+    QR4Marks_Msg_V20 VN("\u0110\u00e3 th\u00eam ") & CStr(made) & VN(" \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb trung gian (") & CStr(n) & VN(" \u0111o\u1ea1n") & IIf(useMM, ", " & CStr(passMM) & " mm/pass", "") & ")." & vbCrLf & _
+           VN("Khi xu\u1ea5t PLT s\u1ebd sinh th\u00eam penfile.txt."), vbInformation, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
     Exit Sub
 
 EH:
     Dim msg As String
-    msg = "Loi " & Err.Number & ": " & Err.Description
+    msg = VN("L\u1ed7i ") & Err.Number & ": " & Err.Description
     On Error Resume Next
     If cmdOpen Then doc.EndCommandGroup
     If Not doc Is Nothing Then doc.Unit = oldUnit
-    MsgBox msg, vbCritical, "CHIA DIEM DINH VI"
+    QR4Marks_Msg_V20 msg, vbCritical, VN("CHIA \u0110I\u1ec2M \u0110\u1ecaNH V\u1eca")
 End Sub
 
 Public Sub QR4Marks_BtnMultiMark_V20()
@@ -4119,7 +4155,7 @@ Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath A
     Next i
 
     If frameIdx < 0 And Not haveC Then
-        Err.Raise vbObjectError + 513, "Conveyor", "Khong co duong cat (SP khac 8) trong vung chon."
+        Err.Raise vbObjectError + 513, "Conveyor", VN("Kh\u00f4ng c\u00f3 \u0111\u01b0\u1eddng c\u1eaft (SP kh\u00e1c 8) trong v\u00f9ng ch\u1ecdn.")
     End If
 
     ' ---- khung trong (cat) va khung ngoai (mark) ----
@@ -4577,7 +4613,7 @@ End Sub
 Public Sub QR4Marks_PvClose_V20(ByVal f As Object)
     g_PvPlaying = False
     g_PvOpen = False
-    f.cmdPvPlay.Caption = "Chay thu"
+    f.cmdPvPlay.Caption = VN("Ch\u1ea1y th\u1eed")
     QR4Marks_SetSettingsOpen_V20 f, True
 End Sub
 
@@ -4638,11 +4674,11 @@ Public Sub QR4Marks_PvRefresh_V20(ByVal f As Object)
 
     g_PvHave = False
     If Documents.Count = 0 Then
-        MsgBox "Chua co tai lieu CorelDRAW.", vbExclamation, "XEM TRUOC"
+        QR4Marks_Msg_V20 VN("Ch\u01b0a c\u00f3 t\u00e0i li\u1ec7u CorelDRAW."), vbExclamation, VN("XEM TR\u01af\u1edaC")
         Exit Sub
     End If
     If ActiveSelectionRange.Count = 0 Then
-        MsgBox "Hay chon cum cong viec can xem truoc, roi bam Cap nhat.", vbExclamation, "XEM TRUOC"
+        QR4Marks_Msg_V20 VN("H\u00e3y ch\u1ecdn c\u1ee5m c\u00f4ng vi\u1ec7c c\u1ea7n xem tr\u01b0\u1edbc, r\u1ed3i b\u1ea5m C\u1eadp nh\u1eadt."), vbExclamation, VN("XEM TR\u01af\u1edaC")
         Exit Sub
     End If
 
@@ -4717,7 +4753,7 @@ EH:
             bcList.Item(bi).Visible = bcOld(bi)
         Next bi
     End If
-    MsgBox "Khong xem truoc duoc: " & Err.Description, vbExclamation, "XEM TRUOC"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng xem tr\u01b0\u1edbc \u0111\u01b0\u1ee3c: ") & Err.Description, vbExclamation, VN("XEM TR\u01af\u1edaC")
 End Sub
 
 ' Tao lai noi dung PLT theo thu tu cat dang chon va ve lai.
@@ -4754,7 +4790,7 @@ Public Sub QR4Marks_PvBuild_V20(ByVal f As Object)
 
     If Len(txt) = 0 Then
         g_PvHave = False
-        MsgBox "Khong co duong cat (SP khac 8) trong vung chon.", vbExclamation, "XEM TRUOC"
+        QR4Marks_Msg_V20 VN("Kh\u00f4ng c\u00f3 \u0111\u01b0\u1eddng c\u1eaft (SP kh\u00e1c 8) trong v\u00f9ng ch\u1ecdn."), vbExclamation, VN("XEM TR\u01af\u1edaC")
         Exit Sub
     End If
 
@@ -4772,9 +4808,9 @@ Public Sub QR4Marks_PvBuild_V20(ByVal f As Object)
         End If
     Next i
 
-    f.lblPvStat.Caption = "Doan cat: " & CStr(g_PvNPc) & "   |   Kho: " & Format$(g_PvLen / 40#, "0") & " x " & _
-                          Format$(g_PvHgt / 40#, "0") & " mm" & IIf(g_PvNStr >= 2, "   |   " & CStr(g_PvNStr) & " dai", "") & vbCrLf & _
-                          "Di chuyen khong cat: " & Format$(trav / 40000#, "0.00") & " m   |   Lui bang tai: " & _
+    f.lblPvStat.Caption = VN("\u0110o\u1ea1n c\u1eaft: ") & CStr(g_PvNPc) & VN("   |   Kh\u1ed5: ") & Format$(g_PvLen / 40#, "0") & " x " & _
+                          Format$(g_PvHgt / 40#, "0") & " mm" & IIf(g_PvNStr >= 2, "   |   " & CStr(g_PvNStr) & VN(" d\u1ea3i"), "") & vbCrLf & _
+                          VN("Di chuy\u1ec3n kh\u00f4ng c\u1eaft: ") & Format$(trav / 40000#, "0.00") & VN(" m   |   L\u00f9i b\u0103ng t\u1ea3i: ") & _
                           Format$(back / 40000#, "0.00") & " m"
 
     QR4Marks_PvFit_V20
@@ -4784,7 +4820,7 @@ Public Sub QR4Marks_PvBuild_V20(ByVal f As Object)
     Exit Sub
 
 EH:
-    MsgBox "Khong dung duoc xem truoc: " & Err.Description, vbExclamation, "XEM TRUOC"
+    QR4Marks_Msg_V20 VN("Kh\u00f4ng d\u1ef1ng \u0111\u01b0\u1ee3c xem tr\u01b0\u1edbc: ") & Err.Description, vbExclamation, VN("XEM TR\u01af\u1edaC")
 End Sub
 
 ' Doc noi dung PLT dang SignWorkPro (M..K..) thanh cac doan; toa do toan cuc theo truc bang tai.
@@ -5127,7 +5163,7 @@ Public Sub QR4Marks_PvPlay_V20(ByVal f As Object)
     showT = CBool(f.chkPvTravel.Value)
 
     g_PvPlaying = True
-    f.cmdPvPlay.Caption = "Dung"
+    f.cmdPvPlay.Caption = VN("D\u1eebng")
     If g_PvShown >= g_PvNPc Or g_PvShown <= 0 Then
         g_PvShown = 0
         QR4Marks_PvDrawBase_V20
@@ -5158,7 +5194,7 @@ Public Sub QR4Marks_PvPlay_V20(ByVal f As Object)
             g_PvHi = False
             QR4Marks_PvShow_V20 f
         End If
-        f.cmdPvPlay.Caption = "Chay thu"
+        f.cmdPvPlay.Caption = VN("Ch\u1ea1y th\u1eed")
     End If
     g_PvPlaying = False
 End Sub

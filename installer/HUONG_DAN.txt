@@ -1,72 +1,78 @@
-PHIEN BAN V20.12 (hien tren tieu de bang)
+﻿PHIÊN BẢN V20.13 (hiện trên tiêu đề bảng)
 
-CAI "TAO DIEM NHAN DIEN THONG MINH" V20 SANG MAY KHAC
+CÀI "TẠO ĐIỂM NHẬN DIỆN THÔNG MINH" V20 SANG MÁY KHÁC
 =====================================================
 
-Yeu cau: CorelDRAW 2022 (hoac ban co VBA, GMS 64-bit). May cat decal dung SignWorkPro.
+Yêu cầu: CorelDRAW 2022 (hoặc bản có VBA, GMS 64-bit). Máy cắt decal dùng SignWorkPro.
 
-BUOC 1 - Chep file
-  1. Dong CorelDRAW.
-  2. Bam dup file CAI_DAT.bat. No chep:
-       OngVietQR4Marks.gms  va  cac file ovqr_*.ico
-     vao thu muc:
+BƯỚC 1 - Chép file
+  1. Đóng CorelDRAW.
+  2. Bấm đúp file CAI_DAT.bat. Nó chép:
+       OngVietQR4Marks.gms  và  các file ovqr_*.ico
+     vào thư mục:
        %APPDATA%\Corel\CorelDRAW Graphics Suite 2022\Draw\GMS
-  (Neu bat bao khong tim thay: tu chep tay cac file do vao thu muc GMS.)
+  (Nếu bat báo không tìm thấy: tự chép tay các file đó vào thư mục GMS.)
 
-BUOC 2 - Mo form
-  1. Mo CorelDRAW.
+BƯỚC 2 - Mở form
+  1. Mở CorelDRAW.
   2. Tools > Scripts > Run Script.
-  3. Muc "Macros in" chon: OngVietQR4Marks
-  4. Go ten macro:  Module1.QR4Marks_Show_V20   roi bam Run.
-  (Form da co san trong file .gms, khong can dung lai.)
+  3. Mục "Macros in" chọn: OngVietQR4Marks
+  4. Gõ tên macro:  Module1.QR4Marks_Show_V20   rồi bấm Run.
+  (Form đã có sẵn trong file .gms, không cần dựng lại.)
 
-BUOC 3 - Thanh cong cu co icon (tuy chon)
-  Lam nhu buoc 2 nhung go:  Module1.QR4Marks_AddToolbar_V20
-  Keo thanh "OngViet QR4Marks" len thanh thuoc tinh neu muon.
+BƯỚC 3 - Thanh công cụ có icon (tùy chọn)
+  Làm như bước 2 nhưng gõ:  Module1.QR4Marks_AddToolbar_V20
+  Kéo thanh "OngViet QR4Marks" lên thanh thuộc tính nếu muốn.
 
-CHIA NHIEU DIEM DINH VI (MOI)
-  1. Tao 4 mark nhu binh thuong (nut Mark).
-  2. Chon ca cum (Ctrl+A), nhap so doan o o "Pass" tren bang (hoac thanh cong cu), bam nut "Chia pass".
-  3. Macro them cap diem tron o 2 canh TRAI/PHAI (chia theo chieu doc) va chu so pass nam giua moi cap.
-  4. Giu nguyen vung chon, bam PLT: ngoai file .plt se sinh them penfile.txt cung thu muc
-     (2 khung HPGL + toa do tam cac diem dinh vi). Chay lai se thay the diem cu.
+V20.13 - GIAO DIỆN TIẾNG VIỆT CÓ DẤU
+  Toàn bộ nhãn, nút, gợi ý (rê chuột) và hộp thông báo đều tiếng Việt có dấu.
+  - Riêng thanh tiêu đề của form (chữ xanh trên cùng) để không dấu, vì thanh này của VBA không hiển thị được Unicode.
+  - Giữ nguyên tiếng Anh các tên như SignWorkPro: None / Reduce Feed / Reduce Travel / Strip Mode, QR, Mark, PLT, Pass.
+  - Muốn thanh công cụ Corel cũng có dấu: chạy lại Module1.QR4Marks_AddToolbar_V20.
 
-CHIA PASS THEO SO LUONG HOAC THEO MM (V20.7)
-  Mo Cai dat, keo thanh cuon xuong cuoi, muc "CHIA PASS":
-    - Chia theo so luong: nhap so pass ngay o canh (dong bo voi o "Pass" tren cung).
-    - Chia theo mm: nhap so mm moi pass (doan cuoi = phan con lai).
-  Bang Cai dat co thanh keo doc de xem het.
+CHIA NHIỀU ĐIỂM ĐỊNH VỊ
+  1. Tạo 4 mark như bình thường (nút Mark).
+  2. Chọn cả cụm (Ctrl+A), nhập số đoạn ở ô "Pass" trên bảng, bấm nút "Chia pass".
+  3. Macro thêm cặp điểm tròn ở 2 cạnh TRÁI/PHẢI (chia theo chiều dọc) và chữ số pass nằm giữa mỗi cặp.
+  4. Giữ nguyên vùng chọn, bấm PLT: ngoài file .plt sẽ sinh thêm penfile.txt cùng thư mục
+     (2 khung HPGL + tọa độ tâm các điểm định vị). Chạy lại sẽ thay thế điểm cũ.
 
-PLT BANG TAI KHI CHIA PASS (V20.8b) + NHAN BAN (V20.9)
-  Khi vung chon co diem chia pass (da bam "Chia pass") va tick "PLT may cat decal":
-    - File .plt xuat ra dang BANG TAI: chia chieu dai thanh N dai noi tiep (N = so pass),
-      dung dinh dang file mau test_ban_tai.plt (da doi chieu tung byte voi file mau tu file tho Corel).
-    - Khung trong = hinh chu nhat nam trong cac mark; khung ngoai = hinh chu nhat qua tam cac mark.
-      So pass (chu so) khong dua vao PLT. penfile.txt sinh cung thu muc theo dung file mau.
-    - Khong co diem chia pass: xuat PLT 1 trang nhu cu.
-  NHAN BAN (muc XUAT PLT, o "Nhan ban"): tick, nhap so ban va khoang cach (mm).
-    - Ap dung khi xuat bang tai (chia pass). File them khoang cach o dai cuoi va lenh so ban
-      (da doi chieu tung byte voi file mau nhan_ban.plt: 5 ban, cach 10 mm). penfile.txt khong doi.
+CHIA PASS THEO SỐ LƯỢNG HOẶC THEO MM
+  Mở Cài đặt, kéo thanh cuộn xuống cuối, mục "CHIA PASS":
+    - Chia theo số lượng: nhập số pass ngay ở cạnh (đồng bộ với ô "Pass" trên cùng).
+    - Chia theo mm: nhập số mm mỗi pass (đoạn cuối = phần còn lại).
+  Bảng Cài đặt có thanh kéo dọc để xem hết.
 
-THU TU CAT + XEM TRUOC (V20.10 - V20.12)
-  V20.12: giao dien mac dinh = thanh cong cu o tren + khung XEM TRUOC (co o Che do cat) ngay ben duoi.
-    Bam "Cai dat" de chuyen sang bang cai dat, bam lai de ve khung xem truoc. Mo form luc dang chon vector thi xem truoc doc luon.
-  V20.11: o "Che do cat" + "Trong truoc" nam ngay tren khung Xem truoc (dong bo voi o ben trai), doi la hinh tu cap nhat.
-  Muc XUAT PLT, dong "Thu tu cat": None / Reduce Feed / Reduce Travel / Strip Mode + o "Trong truoc".
-    - Chi ap dung khi xuat "PLT may cat decal" (khong ap dung PLT tho cua Corel).
-    - Day la cach sap xep rieng cua macro, mo phong theo ten che do trong SignWorkPro
-      (None giu nguyen thu tu cu, file xuat khong doi so voi V20.9).
-    - "Trong truoc": hinh kin ben trong cat truoc hinh bao ngoai.
-  Bam "Xem truoc": mo khung xem truoc ben phai: +/-/[] phong to, thu nho, vua khung; keo chuot de di chuyen;
-    "Chay thu" / "Buoc tiep" xem tung doan cat (net do = dang cat, net cam = di chuyen khong cat),
-    "Cap nhat" doc lai vung chon. Doi che do cat thi khung xem truoc tu cap nhat.
-  Thanh cong cu: re chuot vao icon se hien ten chuc nang (neu chua thay, chay lai Module1.QR4Marks_AddToolbar_V20).
+PLT BĂNG TẢI KHI CHIA PASS + NHÂN BẢN
+  Khi vùng chọn có điểm chia pass (đã bấm "Chia pass") và tick "PLT máy cắt decal":
+    - File .plt xuất ra dạng BĂNG TẢI: chia chiều dài thành N dải nối tiếp (N = số pass),
+      đúng định dạng file mẫu test_ban_tai.plt (đã đối chiếu từng byte với file mẫu từ file thô Corel).
+    - Khung trong = hình chữ nhật nằm trong các mark; khung ngoài = hình chữ nhật qua tâm các mark.
+      Số pass (chữ số) không đưa vào PLT. penfile.txt sinh cùng thư mục theo đúng file mẫu.
+    - Không có điểm chia pass: xuất PLT 1 trang như cũ.
+  NHÂN BẢN (mục XUẤT PLT, ô "Nhân bản"): tick, nhập số bản và khoảng cách (mm).
+    - Áp dụng khi xuất băng tải (chia pass). File thêm khoảng cách ở dải cuối và lệnh số bản
+      (đã đối chiếu từng byte với file mẫu nhan_ban.plt: 5 bản, cách 10 mm). penfile.txt không đổi.
 
-LUU Y
-  - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.
-  - Muon xuat PLT dung dinh dang may cat: tick "PLT may cat decal (SignWorkPro)".
-  - Neu Corel hoi ve macro: chon cho phep chay macro / tin cay.
-  - File "..._nguon.bas" la ma nguon du phong. Neu .gms khong chay tren ban Corel khac:
-      VBA Editor (Tools > Scripts > Script Editor) > chuot phai du an OngVietQR4Marks
-      > Import File > chon file .bas > Debug > Compile > luu.
-      Sau do chay Module1.QR4Marks_SetupUI_V20 (Tools > Scripts > Run Script) de dung lai form.
+THỨ TỰ CẮT + XEM TRƯỚC (V20.10 - V20.12)
+  V20.12: giao diện mặc định = thanh công cụ ở trên + khung XEM TRƯỚC (có ô Chế độ cắt) ngay bên dưới.
+    Bấm "Cài đặt" để chuyển sang bảng cài đặt, bấm lại để về khung xem trước. Mở form lúc đang chọn vector thì xem trước đọc luôn.
+  V20.11: ô "Chế độ cắt" + "Trong trước" nằm ngay trên khung Xem trước (đồng bộ với ô bên trái), đổi là hình tự cập nhật.
+  Mục XUẤT PLT, dòng "Thứ tự cắt": None / Reduce Feed / Reduce Travel / Strip Mode + ô "Trong trước".
+    - Chỉ áp dụng khi xuất "PLT máy cắt decal" (không áp dụng PLT thô của Corel).
+    - Đây là cách sắp xếp riêng của macro, mô phỏng theo tên chế độ trong SignWorkPro
+      (None giữ nguyên thứ tự cũ, file xuất không đổi so với V20.9).
+    - "Trong trước": hình kín bên trong cắt trước hình bao ngoài.
+  Khung xem trước: +/-/[] phóng to, thu nhỏ, vừa khung; kéo chuột để di chuyển;
+    "Chạy thử" / "Bước tiếp" xem từng đoạn cắt (nét đỏ = đang cắt, nét cam = di chuyển không cắt),
+    "Cập nhật" đọc lại vùng chọn. Đổi chế độ cắt thì khung xem trước tự cập nhật.
+  Thanh công cụ: rê chuột vào icon sẽ hiện tên chức năng (nếu chưa thấy, chạy lại Module1.QR4Marks_AddToolbar_V20).
+
+LƯU Ý
+  - Thông số (kích thước QR, mm nét đứt...) lưu riêng theo từng máy.
+  - Muốn xuất PLT đúng định dạng máy cắt: tick "PLT máy cắt decal (SignWorkPro)".
+  - Nếu Corel hỏi về macro: chọn cho phép chạy macro / tin cậy.
+  - File "..._nguon.bas" là mã nguồn dự phòng. Nếu .gms không chạy trên bản Corel khác:
+      VBA Editor (Tools > Scripts > Script Editor) > chuột phải dự án OngVietQR4Marks
+      > Import File > chọn file .bas > Debug > Compile > lưu.
+      Sau đó chạy Module1.QR4Marks_SetupUI_V20 (Tools > Scripts > Run Script) để dựng lại form.
