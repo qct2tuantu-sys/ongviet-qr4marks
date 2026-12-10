@@ -26,7 +26,7 @@ CHIA NHIEU DIEM DINH VI (MOI)
   1. Tao 4 mark nhu binh thuong (nut Mark).
   2. Chon ca cum (Ctrl+A), Tools > Scripts > Run Script, Macros in: OngVietQR4Marks,
      go ten:  Module1.QR4Marks_MultiMark_V20   roi Run.
-  3. Nhap so doan (pass), vd 10: macro them diem tron o 2 canh dai tai moi moc chia.
+  3. Nhap so doan (pass), vd 10: macro them cap diem tron o 2 canh TRAI/PHAI (chia theo chieu doc) va chu so pass nam giua moi cap.
   4. Giu nguyen vung chon, bam PLT: ngoai file .plt se sinh them penfile.txt cung thu muc
      (2 khung HPGL + toa do tam cac diem dinh vi). Chay lai se thay the diem cu.
 

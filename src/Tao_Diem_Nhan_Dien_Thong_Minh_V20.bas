@@ -775,6 +775,7 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     ' V20: ma vach SWPBarCode chi de in/doc, cung an khi xuat PLT.
     For Each s In sel
         QR4Marks_FindBarcodeRecursive_V20 s, bcList
+        QR4Marks_FindPassRecursive_V20 s, bcList
     Next s
 
     If bcList.Count > 0 Then
@@ -3127,7 +3128,7 @@ Private Sub QR4Marks_MMCollect_V20(ByVal shp As Shape, ByVal corner As Collectio
     Dim nm As String
 
     nm = UCase$(shp.Name)
-    If Left$(nm, 9) = "MARK_MID_" Then
+    If Left$(nm, 9) = "MARK_MID_" Or Left$(nm, 5) = "PASS_" Then
         mid.Add shp
         Exit Sub
     End If
@@ -3168,7 +3169,7 @@ Public Sub QR4Marks_MultiMark_V20()
     Dim xMin As Double, xMax As Double, yMin As Double, yMax As Double
     Dim cx As Double, cy As Double, r As Double
     Dim alongY As Boolean
-    Dim t As Double
+    Dim t As Shape
     Dim m As Shape
     Dim made As Long
 
@@ -3228,7 +3229,7 @@ Public Sub QR4Marks_MultiMark_V20()
         End If
     Next i
 
-    alongY = ((yMax - yMin) >= (xMax - xMin))
+    alongY = True   ' luon chia theo chieu doc (2 mark moi hang, o 2 canh trai/phai)
 
     For i = 1 To n - 1
         If alongY Then
@@ -3252,6 +3253,15 @@ Public Sub QR4Marks_MultiMark_V20()
         m.Name = "MARK_MID_" & CStr(i) & "_B"
         srAll.Add m
         made = made + 2
+        ' so pass nam giua 2 cham
+        Set t = lyr.CreateArtisticText((xMin + xMax) / 2, cy, CStr(i))
+        t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
+        t.Fill.UniformColor.RGBAssign 0, 0, 0
+        t.Outline.SetNoOutline
+        t.CenterX = (xMin + xMax) / 2
+        t.CenterY = cy
+        t.Name = "PASS_" & CStr(i)
+        srAll.Add t
     Next i
 
     doc.EndCommandGroup
@@ -3407,3 +3417,17 @@ Private Function QR4Marks_PenRect_V20(ByVal xa As Long, ByVal ya As Long, ByVal 
                            "PD" & CStr(xa) & " " & CStr(yb) & ";" & vbCrLf & _
                            "PD" & CStr(xa) & " " & CStr(ya) & ";" & vbCrLf
 End Function
+
+' Chu so pass (PASS_n) chi de nhin tren ban in, khong xuat kem PLT.
+Private Sub QR4Marks_FindPassRecursive_V20(ByVal shp As Shape, ByRef col As Collection)
+    Dim s As Shape
+    If UCase$(Left$(shp.Name, 5)) = "PASS_" Then
+        col.Add shp
+        Exit Sub
+    End If
+    If shp.Type = cdrGroupShape Then
+        For Each s In shp.Shapes
+            QR4Marks_FindPassRecursive_V20 s, col
+        Next s
+    End If
+End Sub
