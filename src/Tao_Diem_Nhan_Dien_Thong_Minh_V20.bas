@@ -4,13 +4,19 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool4"
+Private Const FORM_NAME_V20 As String = "frmOVTool9"
+Private Const FORM_NAME_OLD4_V20 As String = "frmOVTool4"
+Private Const FORM_NAME_OLD5_V20 As String = "frmOVTool5"
+Private Const FORM_NAME_OLD6_V20 As String = "frmOVTool6"
+Private Const FORM_NAME_OLD7_V20 As String = "frmOVTool7"
+Private Const FORM_NAME_OLD8_V20 As String = "frmOVTool8"
 Private Const FORM_NAME_OLD_V20 As String = "frmQR4MarksV20"
 Private Const FORM_NAME_OLD2_V20 As String = "frmQR4V20Bar"
 Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
 Private Const UI_H_BAR_V20 As Single = 144
-Private Const UI_H_FULL_V20 As Single = 664
+Private Const UI_H_FULL_V20 As Single = 640
+Private Const UI_SCROLL_V20 As Single = 768
 Private Const SETTINGS_APP_V20 As String = "OngVietCorel"
 Private Const SETTINGS_SECTION_V20 As String = "QR4MarksV11"
 
@@ -49,7 +55,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.5 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.6 - Hotline: 039 2828 211"
 End Function
 
 
@@ -264,6 +270,17 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 644, 120, 18, False)
     Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 644, 190, 18, True)
 
+    ' ===== CHIA PASS =====
+    stage = "Tao CHIA PASS"
+    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 674, 340, 16)
+    AddLineV20 des, "linPass", 14, 692, 340
+    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong (lay o Pass tren cung)", 14, 702, 290, 18, True)
+    ctl.GroupName = "grpPassMode"
+    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 726, 90, 18, False)
+    ctl.GroupName = "grpPassMode"
+    Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 723, 50, 21)
+    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 726, 200, 18)
+
     ' ===== CODE FORM =====
     stage = "Tao code UserForm"
 
@@ -466,6 +483,12 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.chkPltBC.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", "False"))
     f.chkNoArrow.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "NoArrow", "True"))
     f.txtPassN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", "10")
+    f.txtPassMM.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", "1000")
+    If UCase$(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", "N")) = "M" Then
+        f.optPassMM.Value = True
+    Else
+        f.optPassCnt.Value = True
+    End If
     f.txtStDash.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StDash", "3")
     f.txtStGap.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StGap", "2")
     f.chkStKeep.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StKeep", "False"))
@@ -532,6 +555,8 @@ Public Sub QR4Marks_SaveSettings_V20(ByVal f As Object)
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "ChkBarcode", CStr(CBool(f.chkBarcode.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "BCValue", Trim$(CStr(f.txtBCValue.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", Trim$(CStr(f.txtPassN.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", Trim$(CStr(f.txtPassMM.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", IIf(CBool(f.optPassMM.Value), "M", "N")
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "BCAutoInc", CStr(CBool(f.chkBCAutoInc.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", CStr(CBool(f.chkNative.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", CStr(CBool(f.chkPltBC.Value))
@@ -2512,6 +2537,11 @@ Public Sub QR4Marks_RebuildUI_V20()
             If StrComp(CStr(c.Name), FORM_NAME_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD2_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD3_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD4_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD5_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD6_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD7_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD8_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -2565,8 +2595,13 @@ Public Sub QR4Marks_SetSettingsOpen_V20(ByVal f As Object, ByVal openIt As Boole
     On Error Resume Next
     If openIt Then
         f.Height = UI_H_FULL_V20
+        f.ScrollBars = 2              ' co thanh keo doc khi bang cai dat dai hon man hinh
+        f.ScrollHeight = UI_SCROLL_V20
+        f.KeepScrollBarsVisible = 0
         f.Tag = "1"
     Else
+        f.ScrollTop = 0
+        f.ScrollBars = 0
         f.Height = UI_H_BAR_V20
         f.Tag = "0"
     End If
@@ -3188,6 +3223,8 @@ Public Sub QR4Marks_MultiMark_V20()
     Dim t As Shape
     Dim m As Shape
     Dim made As Long
+    Dim useMM As Boolean
+    Dim passMM As Double, stepY As Double
 
     On Error GoTo EH
 
@@ -3210,31 +3247,41 @@ Public Sub QR4Marks_MultiMark_V20()
         Exit Sub
     End If
 
-    txt = ""
+    ' che do chia: theo so luong (o Pass) hoac theo mm (cai dat)
+    useMM = False
+    passMM = 0
     On Error Resume Next
-    txt = Trim$(CStr(QR4Marks_GetForm_V20().txtPassN.Value))
+    useMM = CBool(QR4Marks_GetForm_V20().optPassMM.Value)
+    passMM = Val(Replace(Trim$(CStr(QR4Marks_GetForm_V20().txtPassMM.Value)), ",", "."))
     On Error GoTo EH
-    If Len(txt) = 0 Then
-        txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
-                       GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+
+    If useMM Then
+        If passMM <= 0 Then
+            MsgBox "Chieu dai moi pass (mm) phai lon hon 0.", vbExclamation, "CHIA DIEM DINH VI"
+            Exit Sub
+        End If
+    Else
+        txt = ""
+        On Error Resume Next
+        txt = Trim$(CStr(QR4Marks_GetForm_V20().txtPassN.Value))
+        On Error GoTo EH
+        If Len(txt) = 0 Then
+            txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
+                           GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+        End If
+        If Len(txt) = 0 Then Exit Sub
+        n = CLng(Val(txt))
+        If n < 2 Or n > 200 Then
+            MsgBox "So doan phai tu 2 den 200.", vbExclamation, "CHIA DIEM DINH VI"
+            Exit Sub
+        End If
+        SaveSetting "OngVietCorel", "MultiMark", "Pass", CStr(n)
     End If
-    If Len(txt) = 0 Then Exit Sub
-    n = CLng(Val(txt))
-    If n < 2 Or n > 200 Then
-        MsgBox "So doan phai tu 2 den 200.", vbExclamation, "CHIA DIEM DINH VI"
-        Exit Sub
-    End If
-    SaveSetting "OngVietCorel", "MultiMark", "Pass", CStr(n)
 
     oldUnit = doc.Unit
     doc.Unit = cdrMillimeter
     doc.BeginCommandGroup "Chia diem dinh vi"
     cmdOpen = True
-
-    ' xoa diem trung gian cu (chay lai thi thay the)
-    For i = mid.Count To 1 Step -1
-        mid.Item(i).Delete
-    Next i
 
     For i = 1 To corner.Count
         Set s = corner.Item(i)
@@ -3253,9 +3300,23 @@ Public Sub QR4Marks_MultiMark_V20()
 
     alongY = True   ' luon chia theo chieu doc (2 mark moi hang, o 2 canh trai/phai)
 
+    If useMM Then
+        stepY = passMM
+        n = CLng(Int((yMax - yMin) / passMM - 0.0001)) + 1
+        If n < 2 Then Err.Raise vbObjectError + 921, , "Chieu cao khung (" & Format$(yMax - yMin, "0.0") & " mm) khong lon hon " & CStr(passMM) & " mm/pass."
+        If n > 200 Then Err.Raise vbObjectError + 922, , "Chia ra " & CStr(n) & " pass (toi da 200). Hay tang mm/pass."
+    Else
+        stepY = (yMax - yMin) / n
+    End If
+
+    ' xoa diem trung gian cu (chay lai thi thay the)
+    For i = mid.Count To 1 Step -1
+        mid.Item(i).Delete
+    Next i
+
     For i = 1 To n - 1
         If alongY Then
-            cy = yMax - (yMax - yMin) * i / n
+            cy = yMax - stepY * i
             Set m = lyr.CreateEllipse2(xMin, cy, r)
         Else
             cx = xMin + (xMax - xMin) * i / n
@@ -3276,21 +3337,21 @@ Public Sub QR4Marks_MultiMark_V20()
         srAll.Add m
         made = made + 2
         ' so pass nam GIUA 2 cham theo chieu doc (giua moi doan), ngoai ben TRAI cot cham (khong vao ban in)
-        Set t = lyr.CreateArtisticText(xMin, cy + (yMax - yMin) / n / 2, CStr(i))
+        Set t = lyr.CreateArtisticText(xMin, cy + stepY / 2, CStr(i))
         t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
         t.Fill.UniformColor.RGBAssign 0, 0, 0
         t.Outline.SetNoOutline
         t.CenterX = xMin - r - t.SizeWidth / 2 + 3
-        t.CenterY = cy + (yMax - yMin) / n / 2
+        t.CenterY = cy + stepY / 2
         t.Name = "PASS_" & CStr(i)
         srAll.Add t
     Next i
-    Set t = lyr.CreateArtisticText(xMin, yMin + (yMax - yMin) / n / 2, CStr(n))
+    Set t = lyr.CreateArtisticText(xMin, (yMin + yMax - stepY * (n - 1)) / 2, CStr(n))
     t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
     t.Fill.UniformColor.RGBAssign 0, 0, 0
     t.Outline.SetNoOutline
     t.CenterX = xMin - r - t.SizeWidth / 2 + 3
-    t.CenterY = yMin + (yMax - yMin) / n / 2
+    t.CenterY = (yMin + yMax - stepY * (n - 1)) / 2
     t.Name = "PASS_" & CStr(n)
     srAll.Add t
 
@@ -3301,7 +3362,7 @@ Public Sub QR4Marks_MultiMark_V20()
     doc.ClearSelection
     srAll.CreateSelection
     ActiveWindow.Refresh
-    MsgBox "Da them " & CStr(made) & " diem dinh vi trung gian (" & CStr(n) & " doan)." & vbCrLf & _
+    MsgBox "Da them " & CStr(made) & " diem dinh vi trung gian (" & CStr(n) & " doan" & IIf(useMM, ", " & CStr(passMM) & " mm/pass", "") & ")." & vbCrLf & _
            "Khi xuat PLT se sinh them penfile.txt.", vbInformation, "CHIA DIEM DINH VI"
     Exit Sub
 
