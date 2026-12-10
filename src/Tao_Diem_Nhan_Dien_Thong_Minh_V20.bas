@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool9"
+Private Const FORM_NAME_V20 As String = "frmOVTool10"
+Private Const FORM_NAME_OLD9_V20 As String = "frmOVTool9"
 Private Const FORM_NAME_OLD4_V20 As String = "frmOVTool4"
 Private Const FORM_NAME_OLD5_V20 As String = "frmOVTool5"
 Private Const FORM_NAME_OLD6_V20 As String = "frmOVTool6"
@@ -55,7 +56,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.6 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.7 - Hotline: 039 2828 211"
 End Function
 
 
@@ -274,8 +275,10 @@ Public Sub QR4Marks_SetupUI_V20()
     stage = "Tao CHIA PASS"
     Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 674, 340, 16)
     AddLineV20 des, "linPass", 14, 692, 340
-    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong (lay o Pass tren cung)", 14, 702, 290, 18, True)
+    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 702, 108, 18, True)
     ctl.GroupName = "grpPassMode"
+    Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 699, 40, 21)
+    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 702, 190, 18)
     Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 726, 90, 18, False)
     ctl.GroupName = "grpPassMode"
     Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 723, 50, 21)
@@ -290,6 +293,15 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  Me.Font.Name = ""Segoe UI""" & vbCrLf
     formCode = formCode & "  QR4Marks_LoadSettings_V20 Me" & vbCrLf
     formCode = formCode & "  QR4Marks_SetSettingsOpen_V20 Me, False" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+
+    formCode = formCode & "Private Sub txtPassN_Change()" & vbCrLf
+    formCode = formCode & "  On Error Resume Next" & vbCrLf
+    formCode = formCode & "  If CStr(Me.txtPassCnt.Value) <> CStr(Me.txtPassN.Value) Then Me.txtPassCnt.Value = Me.txtPassN.Value" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub txtPassCnt_Change()" & vbCrLf
+    formCode = formCode & "  On Error Resume Next" & vbCrLf
+    formCode = formCode & "  If CStr(Me.txtPassN.Value) <> CStr(Me.txtPassCnt.Value) Then Me.txtPassN.Value = Me.txtPassCnt.Value" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
     formCode = formCode & "Private Sub cmdCreate_Click()" & vbCrLf
@@ -2542,6 +2554,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD6_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD7_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD8_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD9_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1

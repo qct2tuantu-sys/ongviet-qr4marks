@@ -1,4 +1,4 @@
-PHIEN BAN V20.6 (hien tren tieu de bang)
+PHIEN BAN V20.7 (hien tren tieu de bang)
 
 CAI "TAO DIEM NHAN DIEN THONG MINH" V20 SANG MAY KHAC
 =====================================================
@@ -31,9 +31,9 @@ CHIA NHIEU DIEM DINH VI (MOI)
   4. Giu nguyen vung chon, bam PLT: ngoai file .plt se sinh them penfile.txt cung thu muc
      (2 khung HPGL + toa do tam cac diem dinh vi). Chay lai se thay the diem cu.
 
-CHIA PASS THEO SO LUONG HOAC THEO MM (V20.6)
+CHIA PASS THEO SO LUONG HOAC THEO MM (V20.7)
   Mo Cai dat, keo thanh cuon xuong cuoi, muc "CHIA PASS":
-    - Chia theo so luong: lay so o o "Pass" tren cung bang.
+    - Chia theo so luong: nhap so pass ngay o canh (dong bo voi o "Pass" tren cung).
     - Chia theo mm: nhap so mm moi pass (doan cuoi = phan con lai).
   Bang Cai dat co thanh keo doc de xem het.
 
