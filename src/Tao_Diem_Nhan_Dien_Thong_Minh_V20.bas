@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool13"
+Private Const FORM_NAME_V20 As String = "frmOVTool14"
+Private Const FORM_NAME_OLD13_V20 As String = "frmOVTool13"
 Private Const FORM_NAME_OLD12_V20 As String = "frmOVTool12"
 Private Const FORM_NAME_OLD10_V20 As String = "frmOVTool10"
 Private Const FORM_NAME_OLD11_V20 As String = "frmOVTool11"
@@ -34,6 +35,7 @@ Private g_PvRaw As String
 Private g_PvNConv As Long
 Private g_PvHave As Boolean
 Private g_PvOpen As Boolean
+Private g_OrdSync As Boolean
 Private g_PvPlaying As Boolean
 Private g_PvHi As Boolean
 Private g_PvPtX() As Long
@@ -93,7 +95,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.10 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.11 - Hotline: 039 2828 211"
 End Function
 
 
@@ -343,6 +345,11 @@ Public Sub QR4Marks_SetupUI_V20()
     ' ===== XEM TRUOC (panel ben phai, chi hien khi bam Xem truoc) =====
     stage = "Tao XEM TRUOC"
     Set ctl = AddTitleV20(des, "lblPvTitle", "XEM TRUOC - THU TU CAT", 484, 10, 220, 16)
+    Set ctl = AddLabelV20(des, "lblOrd2", "Che do cat:", 712, 12, 60, 16)
+    Set ctl = AddComboV20(des, "cboOrder2", 774, 8, 112, 21)
+    ctl.ControlTipText = "None = giu thu tu cua Corel; Reduce Feed = it chay bang tai; Reduce Travel = it di chuyen khong cat; Strip Mode = cat xong tung dai"
+    Set ctl = AddCheckV20(des, "chkOrdIn2", "Trong truoc", 894, 10, 92, 18, False)
+    ctl.ControlTipText = "Cat cac duong nam ben trong (lo chu, hinh long) truoc khi cat duong bao ngoai"
     Set ctl = AddHintV20(des, "lblPvHint", "Keo chuot de di chuyen, +/- de phong to. Net cam = di chuyen khong cat, net do = dang cat", 484, 28, 540, 14)
     Set ctl = des.Controls.Add("Forms.Image.1", "imgPrev", True)
     ctl.Left = 484: ctl.Top = 46: ctl.Width = 540: ctl.Height = 300
@@ -466,10 +473,16 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_PvClose_V20 Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub cboOrder_Change()" & vbCrLf
-    formCode = formCode & "  QR4Marks_PvOnChange_V20 Me" & vbCrLf
+    formCode = formCode & "  QR4Marks_OrdSync_V20 Me, 0" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub chkOrdIn_Click()" & vbCrLf
-    formCode = formCode & "  QR4Marks_PvOnChange_V20 Me" & vbCrLf
+    formCode = formCode & "  QR4Marks_OrdSync_V20 Me, 0" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub cboOrder2_Change()" & vbCrLf
+    formCode = formCode & "  QR4Marks_OrdSync_V20 Me, 1" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+    formCode = formCode & "Private Sub chkOrdIn2_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_OrdSync_V20 Me, 1" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
     formCode = formCode & "Private Sub chkPvTravel_Click()" & vbCrLf
     formCode = formCode & "  QR4Marks_PvZoom_V20 Me, 9" & vbCrLf
@@ -629,6 +642,11 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.cboOrder.AddItem "Reduce Feed"
     f.cboOrder.AddItem "Reduce Travel"
     f.cboOrder.AddItem "Strip Mode"
+    f.cboOrder2.Clear
+    f.cboOrder2.AddItem "None"
+    f.cboOrder2.AddItem "Reduce Feed"
+    f.cboOrder2.AddItem "Reduce Travel"
+    f.cboOrder2.AddItem "Strip Mode"
     om = CLng(Val(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "OrdMode", "0")))
     If om < 0 Or om > 3 Then om = 0
     f.cboOrder.ListIndex = om
@@ -2770,6 +2788,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD10_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD11_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD12_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD13_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -4525,6 +4544,24 @@ Public Sub QR4Marks_PvClose_V20(ByVal f As Object)
     g_PvOpen = False
     f.cmdPvPlay.Caption = "Chay thu"
     f.Width = UI_W_BAR_V20
+End Sub
+
+Public Sub QR4Marks_OrdSync_V20(ByVal f As Object, ByVal src As Long)
+    ' Dong bo o "Che do cat" ben trai (cboOrder/chkOrdIn) va tren panel xem truoc (cboOrder2/chkOrdIn2).
+    ' src = 0: doi o ben trai; src = 1: doi o tren panel.
+    If g_OrdSync Then Exit Sub
+    g_OrdSync = True
+    On Error Resume Next
+    If src = 1 Then
+        f.cboOrder.ListIndex = f.cboOrder2.ListIndex
+        f.chkOrdIn.Value = f.chkOrdIn2.Value
+    Else
+        f.cboOrder2.ListIndex = f.cboOrder.ListIndex
+        f.chkOrdIn2.Value = f.chkOrdIn.Value
+    End If
+    On Error GoTo 0
+    g_OrdSync = False
+    QR4Marks_PvOnChange_V20 f
 End Sub
 
 Public Sub QR4Marks_PvOnChange_V20(ByVal f As Object)
