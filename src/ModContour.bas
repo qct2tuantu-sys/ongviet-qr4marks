@@ -12,12 +12,14 @@ Option Explicit
 Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
 Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 
-Private Const CT_FORM As String = "frmOVContour1"
+Private Const CT_FORM As String = "frmOVContour2"
 Private Const CT_REF As Long = 400
 Private Const CT_PREV_SIDE As Long = 400
 Private Const CT_FINAL_SIDE As Long = 900
 Private Const CT_CORNER_COS As Double = 0.5   ' goc re > 60 do = goc nhon (giu nhon), con lai bo cong mem
-Private Const CT_BZ_STEPS As Long = 12
+Private Const CT_VW As Long = 560     ' khung xem truoc (px), ti le 4:3 khop voi o hinh
+Private Const CT_VH As Long = 420
+Private Const CT_ZMAX As Double = 16#
 
 Private g_W As Long
 Private g_H As Long
@@ -42,6 +44,22 @@ Private g_BH As Double
 Private g_Busy As Boolean
 Private g_Ready As Boolean
 Private g_StepTxt As String
+Private g_Zoom As Double
+Private g_CX As Double
+Private g_CY As Double
+Private g_Drag As Boolean
+Private g_DVX As Double
+Private g_DVY As Double
+Private g_DCX As Double
+Private g_DCY As Double
+Private g_LVX As Double
+Private g_LVY As Double
+Private g_LastRt As Double
+Private g_StatBase As String
+Private g_MMn As Long
+Private g_PvN As Long
+Private g_MDn As Long
+Private g_MUn As Long
 
 ' ---------- tien ich chung ----------
 
@@ -805,8 +823,8 @@ End Sub
 
 Private Sub OVC_PutPx(ByRef buf() As Byte, ByVal x As Long, ByVal y As Long, ByVal stride As Long, ByVal r As Long, ByVal g As Long, ByVal b As Long)
     Dim o As Long
-    If x < 0 Or y < 0 Or x >= g_W Or y >= g_H Then Exit Sub
-    o = 54 + (g_H - 1 - y) * stride + x * 3
+    If x < 0 Or y < 0 Or x >= CT_VW Or y >= CT_VH Then Exit Sub
+    o = 54 + (CT_VH - 1 - y) * stride + x * 3
     buf(o) = b
     buf(o + 1) = g
     buf(o + 2) = r
@@ -838,6 +856,133 @@ Private Sub OVC_Line(ByRef buf() As Byte, ByVal x0 As Long, ByVal y0 As Long, By
     Loop
 End Sub
 
+' ---------- 4b. Phong to / di chuyen khung xem ----------
+
+Private Function OVC_Scale() As Double
+    Dim s0 As Double
+    s0 = CT_VW / g_W
+    If CT_VH / g_H < s0 Then s0 = CT_VH / g_H
+    OVC_Scale = s0 * 0.96 * g_Zoom
+End Function
+
+Private Sub OVC_ClampView()
+    If g_Zoom < 1# Then g_Zoom = 1#
+    If g_Zoom > CT_ZMAX Then g_Zoom = CT_ZMAX
+    If g_CX < 0 Then g_CX = 0
+    If g_CX > g_W Then g_CX = g_W
+    If g_CY < 0 Then g_CY = 0
+    If g_CY > g_H Then g_CY = g_H
+End Sub
+
+Private Sub OVC_ShowStat(ByVal f As Object)
+    f.lblStat.Caption = g_StatBase & "  |  Zoom " & Format$(g_Zoom * 100#, "0") & "%" & vbCrLf & _
+        VN("K\u00e9o chu\u1ed9t: di chuy\u1ec3n  |  Nh\u00e1y \u0111\u00fap: ph\u00f3ng to  |  Chu\u1ed9t ph\u1ea3i: thu nh\u1ecf")
+End Sub
+
+Private Sub OVC_ResetView()
+    g_Zoom = 1#
+    g_CX = g_W / 2#
+    g_CY = g_H / 2#
+    g_Drag = False
+    g_LastRt = 0
+End Sub
+
+Private Sub OVC_ZoomAt(ByVal f As Object, ByVal factor As Double, ByVal vx As Double, ByVal vy As Double)
+    Dim sc0 As Double
+    Dim sc1 As Double
+    Dim ix As Double
+    Dim iy As Double
+    If Not g_Ready Then Exit Sub
+    sc0 = OVC_Scale()
+    ix = (vx - CT_VW / 2#) / sc0 + g_CX
+    iy = (vy - CT_VH / 2#) / sc0 + g_CY
+    g_Zoom = g_Zoom * factor
+    If g_Zoom < 1# Then g_Zoom = 1#
+    If g_Zoom > CT_ZMAX Then g_Zoom = CT_ZMAX
+    sc1 = OVC_Scale()
+    g_CX = ix - (vx - CT_VW / 2#) / sc1
+    g_CY = iy - (vy - CT_VH / 2#) / sc1
+    If g_Zoom <= 1.0001 Then g_CX = g_W / 2#: g_CY = g_H / 2#
+    OVC_ClampView
+    OVC_Render f, CLng(f.sbOp.Value)
+    OVC_ShowStat f
+End Sub
+
+Public Sub OVC_ZoomBtn(ByVal f As Object, ByVal factor As Double)
+    OVC_ZoomAt f, factor, CT_VW / 2#, CT_VH / 2#
+End Sub
+
+Public Sub OVC_ViewFit(ByVal f As Object)
+    If Not g_Ready Then Exit Sub
+    OVC_ResetView
+    OVC_Render f, CLng(f.sbOp.Value)
+    OVC_ShowStat f
+End Sub
+
+Public Sub OVC_MouseDown(ByVal f As Object, ByVal Button As Long, ByVal X As Double, ByVal Y As Double)
+    Dim vx As Double
+    Dim vy As Double
+    g_MDn = g_MDn + 1
+    If Not g_Ready Then Exit Sub
+    vx = X * CT_VW / f.imgCt.Width
+    vy = Y * CT_VH / f.imgCt.Height
+    g_LVX = vx: g_LVY = vy
+    If Button = 1 Then
+        g_Drag = True
+        g_DVX = vx: g_DVY = vy
+        g_DCX = g_CX: g_DCY = g_CY
+    ElseIf Button = 2 Then
+        g_Drag = False
+        OVC_ZoomAt f, 0.5, vx, vy
+    End If
+End Sub
+
+Public Function OVC_Dbg() As String
+    OVC_Dbg = "zoom=" & g_Zoom & " cx=" & g_CX & " cy=" & g_CY & " drag=" & g_Drag & " md=" & g_MDn & " mm=" & g_MMn & " mu=" & g_MUn & " dvx=" & g_DVX & " lvx=" & g_LVX & " lvy=" & g_LVY & " pv=" & g_PvN
+End Function
+
+Public Sub OVC_MouseMove(ByVal f As Object, ByVal Button As Long, ByVal X As Double, ByVal Y As Double)
+    Dim vx As Double
+    Dim vy As Double
+    Dim sc As Double
+    g_MMn = g_MMn + 1
+    If Not g_Ready Then Exit Sub
+    vx = X * CT_VW / f.imgCt.Width
+    vy = Y * CT_VH / f.imgCt.Height
+    g_LVX = vx: g_LVY = vy
+    If Not g_Drag Then Exit Sub
+    If Button <> 1 Then g_Drag = False: Exit Sub
+    If g_Zoom <= 1.0001 Then Exit Sub
+    If Timer - g_LastRt < 0.04 And Timer >= g_LastRt Then Exit Sub
+    sc = OVC_Scale()
+    g_CX = g_DCX - (vx - g_DVX) / sc
+    g_CY = g_DCY - (vy - g_DVY) / sc
+    OVC_ClampView
+    OVC_Render f, CLng(f.sbOp.Value)
+    g_LastRt = Timer
+End Sub
+
+Public Sub OVC_MouseUp(ByVal f As Object)
+    Dim sc As Double
+    g_MUn = g_MUn + 1
+    If Not g_Drag Then Exit Sub
+    g_Drag = False
+    If Not g_Ready Then Exit Sub
+    If g_Zoom <= 1.0001 Then Exit Sub
+    sc = OVC_Scale()
+    g_CX = g_DCX - (g_LVX - g_DVX) / sc
+    g_CY = g_DCY - (g_LVY - g_DVY) / sc
+    OVC_ClampView
+    OVC_Render f, CLng(f.sbOp.Value)
+    OVC_ShowStat f
+End Sub
+
+Public Sub OVC_DblClick(ByVal f As Object)
+    OVC_ZoomAt f, 2#, g_LVX, g_LVY
+End Sub
+
+' ---------- 4c. Ve khung xem ----------
+
 Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
     Dim buf() As Byte
     Dim stride As Long
@@ -851,65 +996,122 @@ Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
     Dim a As Long
     Dim p As String
     Dim ff As Integer
-    Dim xa As Long, ya As Long, xb As Long, yb As Long
     Dim j As Long
     Dim hdr As Long
+    Dim vw As Long
+    Dim vh As Long
+    Dim sc As Double
+    Dim colI() As Long
+    Dim iy As Long
+    Dim ix As Long
+    Dim s As Long
+    Dim ns As Long
+    Dim tt As Double
+    Dim u1 As Double
+    Dim nj As Long
+    Dim x0 As Double, y0 As Double, x1 As Double, y1 As Double
+    Dim x2 As Double, y2 As Double, x3 As Double, y3 As Double
+    Dim mnx As Double, mxx As Double, mny As Double, mxy As Double
+    Dim bx As Double
+    Dim byy As Double
+    Dim xa As Long, ya As Long, xb As Long, yb As Long
+    Dim hx As Double, hy As Double
 
-    stride = ((g_W * 3 + 3) \ 4) * 4
-    total = 54 + stride * g_H
+    vw = CT_VW: vh = CT_VH
+    sc = OVC_Scale()
+    hx = vw / 2#: hy = vh / 2#
+    stride = ((vw * 3 + 3) \ 4) * 4
+    total = 54 + stride * vh
     ReDim buf(0 To total - 1)
     buf(0) = 66: buf(1) = 77
     buf(2) = total And &HFF: buf(3) = (total \ 256) And &HFF: buf(4) = (total \ 65536) And &HFF: buf(5) = (total \ 16777216) And &HFF
     buf(10) = 54
     buf(14) = 40
-    buf(18) = g_W And &HFF: buf(19) = (g_W \ 256) And &HFF
-    buf(22) = g_H And &HFF: buf(23) = (g_H \ 256) And &HFF
+    buf(18) = vw And &HFF: buf(19) = (vw \ 256) And &HFF
+    buf(22) = vh And &HFF: buf(23) = (vh \ 256) And &HFF
     buf(26) = 1
     buf(28) = 24
 
+    ReDim colI(0 To vw - 1)
+    For x = 0 To vw - 1
+        ix = Int((x + 0.5 - hx) / sc + g_CX)
+        If ix < 0 Or ix >= g_W Then ix = -1
+        colI(x) = ix
+    Next x
+
     a = opacity
-    For y = 0 To g_H - 1
-        o = 54 + (g_H - 1 - y) * stride
-        idx = y * g_W
-        For x = 0 To g_W - 1
-            i = (idx + x) * 3
-            If g_Mask(idx + x) = 1 Then
-                buf(o) = g_Rgb(i + 2)
-                buf(o + 1) = g_Rgb(i + 1)
-                buf(o + 2) = g_Rgb(i)
-            Else
-                buf(o) = g_Rgb(i + 2) + (255 - g_Rgb(i + 2)) * a \ 255
-                buf(o + 1) = g_Rgb(i + 1) + (255 - g_Rgb(i + 1)) * a \ 255
-                buf(o + 2) = g_Rgb(i) + (255 - g_Rgb(i)) * a \ 255
-            End If
-            o = o + 3
-        Next x
+    For y = 0 To vh - 1
+        o = 54 + (vh - 1 - y) * stride
+        iy = Int((y + 0.5 - hy) / sc + g_CY)
+        If iy < 0 Or iy >= g_H Then
+            For x = 0 To vw - 1
+                buf(o) = 224: buf(o + 1) = 224: buf(o + 2) = 224
+                o = o + 3
+            Next x
+        Else
+            idx = iy * g_W
+            For x = 0 To vw - 1
+                ix = colI(x)
+                If ix < 0 Then
+                    buf(o) = 224: buf(o + 1) = 224: buf(o + 2) = 224
+                Else
+                    i = (idx + ix) * 3
+                    If g_Mask(idx + ix) = 1 Then
+                        buf(o) = g_Rgb(i + 2)
+                        buf(o + 1) = g_Rgb(i + 1)
+                        buf(o + 2) = g_Rgb(i)
+                    Else
+                        buf(o) = g_Rgb(i + 2) + (255 - g_Rgb(i + 2)) * a \ 255
+                        buf(o + 1) = g_Rgb(i + 1) + (255 - g_Rgb(i + 1)) * a \ 255
+                        buf(o + 2) = g_Rgb(i) + (255 - g_Rgb(i)) * a \ 255
+                    End If
+                End If
+                o = o + 3
+            Next x
+        End If
     Next y
 
-    Dim s As Long
-    Dim tt As Double
-    Dim u1 As Double
-    Dim bx As Double
-    Dim byy As Double
-    Dim nj As Long
+    ' duong vien (Bezier) -> toa do khung xem
     For k = 0 To g_NL - 1
         hdr = g_LS(k)
         For j = g_LS(k) To g_LS(k + 1) - 1
             If j = g_LS(k + 1) - 1 Then nj = hdr Else nj = j + 1
-            xa = CLng(g_PX(j)): ya = CLng(g_PY(j))
-            For s = 1 To CT_BZ_STEPS
-                tt = s / CT_BZ_STEPS
-                u1 = 1# - tt
-                bx = u1 * u1 * u1 * g_PX(j) + 3# * u1 * u1 * tt * g_C1X(j) + 3# * u1 * tt * tt * g_C2X(j) + tt * tt * tt * g_PX(nj)
-                byy = u1 * u1 * u1 * g_PY(j) + 3# * u1 * u1 * tt * g_C1Y(j) + 3# * u1 * tt * tt * g_C2Y(j) + tt * tt * tt * g_PY(nj)
-                xb = CLng(bx): yb = CLng(byy)
-                OVC_Line buf, xa, ya, xb, yb, stride
-                xa = xb: ya = yb
-            Next s
+            x0 = (g_PX(j) + 0.5 - g_CX) * sc + hx: y0 = (g_PY(j) + 0.5 - g_CY) * sc + hy
+            x1 = (g_C1X(j) + 0.5 - g_CX) * sc + hx: y1 = (g_C1Y(j) + 0.5 - g_CY) * sc + hy
+            x2 = (g_C2X(j) + 0.5 - g_CX) * sc + hx: y2 = (g_C2Y(j) + 0.5 - g_CY) * sc + hy
+            x3 = (g_PX(nj) + 0.5 - g_CX) * sc + hx: y3 = (g_PY(nj) + 0.5 - g_CY) * sc + hy
+            mnx = x0: mxx = x0: mny = y0: mxy = y0
+            If x1 < mnx Then mnx = x1
+            If x2 < mnx Then mnx = x2
+            If x3 < mnx Then mnx = x3
+            If x1 > mxx Then mxx = x1
+            If x2 > mxx Then mxx = x2
+            If x3 > mxx Then mxx = x3
+            If y1 < mny Then mny = y1
+            If y2 < mny Then mny = y2
+            If y3 < mny Then mny = y3
+            If y1 > mxy Then mxy = y1
+            If y2 > mxy Then mxy = y2
+            If y3 > mxy Then mxy = y3
+            If mxx >= 0 And mnx <= vw And mxy >= 0 And mny <= vh Then
+                ns = CLng(Sqr((x3 - x0) * (x3 - x0) + (y3 - y0) * (y3 - y0)) / 4#) + 4
+                If ns > 64 Then ns = 64
+                xa = CLng(x0): ya = CLng(y0)
+                For s = 1 To ns
+                    tt = s / ns
+                    u1 = 1# - tt
+                    bx = u1 * u1 * u1 * x0 + 3# * u1 * u1 * tt * x1 + 3# * u1 * tt * tt * x2 + tt * tt * tt * x3
+                    byy = u1 * u1 * u1 * y0 + 3# * u1 * u1 * tt * y1 + 3# * u1 * tt * tt * y2 + tt * tt * tt * y3
+                    xb = CLng(bx): yb = CLng(byy)
+                    OVC_Line buf, xa, ya, xb, yb, stride
+                    xa = xb: ya = yb
+                Next s
+            End If
         Next j
     Next k
 
-    p = Environ$("TEMP") & "\ovqr_ct_pv.bmp"
+    g_PvN = (g_PvN + 1) Mod 4
+    p = Environ$("TEMP") & "\ovqr_ct_pv" & CStr(g_PvN) & ".bmp"
     On Error Resume Next
     Kill p
     On Error GoTo 0
@@ -918,6 +1120,7 @@ Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
     Put #ff, , buf
     Close #ff
     Set f.imgCt.Picture = LoadPicture(p)
+    f.Repaint
 End Sub
 
 ' ---------- 5. Giao dien ----------
@@ -1021,6 +1224,21 @@ Public Sub OVC_SetupUI()
     stage = "preview"
     Set ctl = OVC_AddLbl(des, "lblPv", VN("Xem tr\u01b0\u1edbc"), 12, 4, 200, 14)
     ctl.Font.Bold = True
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdZin", True)
+    ctl.Caption = "+"
+    ctl.Left = 296: ctl.Top = 1: ctl.Width = 32: ctl.Height = 18
+    ctl.TakeFocusOnClick = False
+    ctl.ControlTipText = VN("Ph\u00f3ng to")
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdZout", True)
+    ctl.Caption = ChrW(&H2212)
+    ctl.Left = 332: ctl.Top = 1: ctl.Width = 32: ctl.Height = 18
+    ctl.TakeFocusOnClick = False
+    ctl.ControlTipText = VN("Thu nh\u1ecf")
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdZfit", True)
+    ctl.Caption = VN("V\u1eeba")
+    ctl.Left = 368: ctl.Top = 1: ctl.Width = 44: ctl.Height = 18
+    ctl.TakeFocusOnClick = False
+    ctl.ControlTipText = VN("V\u1eeba khung (v\u1ec1 100%)")
     Set ctl = des.Controls.Add("Forms.Image.1", "imgCt", True)
     ctl.Left = 12: ctl.Top = 20: ctl.Width = 400: ctl.Height = 300
     ctl.PictureSizeMode = 1
@@ -1106,7 +1324,22 @@ Public Sub OVC_SetupUI()
     code = code & "Private Sub cmdTrace_Click()" & vbCrLf & "  OVC_Run Me" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub cmdApply_Click()" & vbCrLf & "  OVC_Apply Me" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub cmdCancel_Click()" & vbCrLf & "  Unload Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdZin_Click()" & vbCrLf & "  OVC_ZoomBtn Me, 2" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdZout_Click()" & vbCrLf & "  OVC_ZoomBtn Me, 0.5" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdZfit_Click()" & vbCrLf & "  OVC_ViewFit Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub imgCt_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)" & vbCrLf & "  OVC_MouseDown Me, Button, X, Y" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub imgCt_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)" & vbCrLf & "  OVC_MouseMove Me, Button, X, Y" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub imgCt_MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)" & vbCrLf & "  OVC_MouseUp Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub imgCt_DblClick(ByVal Cancel As MSForms.ReturnBoolean)" & vbCrLf & "  OVC_DblClick Me" & vbCrLf & "End Sub" & vbCrLf
     comp.CodeModule.AddFromString code
+    stage = "xoa form cu"
+    On Error Resume Next
+    For Each c In prj.VBComponents
+        If StrComp(CStr(c.Name), "frmOVContour1", vbTextCompare) = 0 Then
+            prj.VBComponents.Remove c
+            Exit For
+        End If
+    Next c
     Exit Sub
 
 EH:
@@ -1210,6 +1443,7 @@ Public Sub OVC_Show()
     If f.cboCn.ListIndex < 0 Then f.cboCn.ListIndex = 0
     If f.cboBg.ListIndex < 0 Then f.cboBg.ListIndex = 0
     g_Busy = False
+    OVC_ResetView
     g_Ready = True
     g_StepTxt = "show"
     f.Show vbModeless
@@ -1239,8 +1473,9 @@ Public Sub OVC_Run(ByVal f As Object)
     t0 = Timer
     OVC_Process CLng(f.sbTol.Value), CLng(f.sbSm.Value), CLng(f.sbMin.Value), CLng(f.sbDet.Value), CBool(f.chkHoles.Value), f.cboBg.ListIndex
     OVC_Render f, CLng(f.sbOp.Value)
-    f.lblStat.Caption = VN("S\u1ed1 \u0111\u01b0\u1eddng vi\u1ec1n: ") & CStr(g_NL) & VN("  |  S\u1ed1 \u0111i\u1ec3m: ") & CStr(g_NP) & _
+    g_StatBase = VN("S\u1ed1 \u0111\u01b0\u1eddng vi\u1ec1n: ") & CStr(g_NL) & VN("  |  S\u1ed1 \u0111i\u1ec3m: ") & CStr(g_NP) & _
                         VN("  |  M\u00e0u n\u1ec1n RGB(") & g_BgR & "," & g_BgG & "," & g_BgB & ")  |  " & Format$(Timer - t0, "0.00") & " s"
+    OVC_ShowStat f
     Exit Sub
 EH:
     f.lblStat.Caption = "Loi: " & Err.Number & " " & Err.Description & " [" & g_StepTxt & "]"
