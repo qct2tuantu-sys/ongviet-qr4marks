@@ -1,0 +1,1255 @@
+Attribute VB_Name = "ModContour"
+Option Explicit
+
+' ============================================================
+' TAO VIEN TU ANH (vector vien bao quanh anh bitmap / vector)
+' - Xuat vung chon ra BMP, tach nen theo nguong, lam min, loc dom,
+'   do duong vien (marching squares), don gian hoa (Douglas-Peucker),
+'   tao curve trong Corel, tuy chon cach mep X mm (Contour effect).
+' Ham vao: OVC_Show
+' ============================================================
+
+Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
+Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
+
+Private Const CT_FORM As String = "frmOVContour1"
+Private Const CT_REF As Long = 400
+Private Const CT_PREV_SIDE As Long = 400
+Private Const CT_FINAL_SIDE As Long = 900
+
+Private g_W As Long
+Private g_H As Long
+Private g_Rgb() As Byte
+Private g_Mask() As Byte
+Private g_BgR As Long, g_BgG As Long, g_BgB As Long
+
+Private g_PX() As Single
+Private g_PY() As Single
+Private g_LS() As Long
+Private g_NL As Long
+Private g_NP As Long
+
+Private g_BX As Double
+Private g_BYTop As Double
+Private g_BW As Double
+Private g_BH As Double
+Private g_Busy As Boolean
+Private g_Ready As Boolean
+Private g_StepTxt As String
+
+' ---------- tien ich chung ----------
+
+Private Function VN(ByVal t As String) As String
+    Dim p As Long
+    Dim q As Long
+    Dim r As String
+    q = 1
+    Do
+        p = InStr(q, t, "\u")
+        If p = 0 Then Exit Do
+        r = r & Mid$(t, q, p - q) & ChrW(CLng("&H" & Mid$(t, p + 2, 4)))
+        q = p + 6
+    Loop
+    VN = r & Mid$(t, q)
+End Function
+
+Private Function OVC_Msg(ByVal prompt As String, Optional ByVal style As Long = 0, Optional ByVal title As String = "") As Long
+    If Len(title) = 0 Then title = VN("T\u1ea1o vi\u1ec1n \u1ea3nh")
+    OVC_Msg = MessageBoxW(GetForegroundWindow(), StrPtr(prompt), StrPtr(title), style Or &H10000)
+End Function
+
+Private Function OVC_Rd32(ByRef b() As Byte, ByVal i As Long) As Long
+    Dim lo As Long
+    lo = CLng(b(i)) + CLng(b(i + 1)) * 256& + CLng(b(i + 2)) * 65536
+    If b(i + 3) >= 128 Then
+        OVC_Rd32 = lo + (CLng(b(i + 3)) - 256&) * 16777216
+    Else
+        OVC_Rd32 = lo + CLng(b(i + 3)) * 16777216
+    End If
+End Function
+
+' ---------- 1. Lay anh tu vung chon ----------
+
+Private Function OVC_Capture(ByVal doc As Object, ByVal side As Long) As Boolean
+    ' Xuat vung chon ra BMP (canh dai = side px) roi doc vao g_Rgb.
+    Dim p As String
+    Dim pxW As Long
+    Dim pxH As Long
+    Dim flt As Object
+    Dim sr As Object
+
+    g_StepTxt = "selection"
+    Set sr = doc.SelectionRange
+    If sr.Count = 0 Then Exit Function
+    g_BX = sr.LeftX
+    g_BYTop = sr.TopY
+    g_BW = sr.SizeWidth
+    g_BH = sr.SizeHeight
+    If g_BW <= 0 Or g_BH <= 0 Then Exit Function
+
+    If g_BW >= g_BH Then
+        pxW = side
+        pxH = CLng(side * g_BH / g_BW)
+    Else
+        pxH = side
+        pxW = CLng(side * g_BW / g_BH)
+    End If
+    If pxW < 16 Then pxW = 16
+    If pxH < 16 Then pxH = 16
+
+    p = Environ$("TEMP") & "\ovqr_ct_src.bmp"
+    On Error Resume Next
+    Kill p
+    On Error GoTo 0
+
+    g_StepTxt = "export " & CStr(pxW) & "x" & CStr(pxH)
+    Dim dd As Document
+    Dim ef As ExportFilter
+    Set dd = doc
+    Set ef = dd.ExportBitmap(CStr(p), cdrBMP, cdrSelection, cdrRGBColorImage, CLng(pxW), CLng(pxH), 72&, 72&, cdrNoAntiAliasing, False, False, False)
+    g_StepTxt = "export finish"
+    ef.Finish
+    g_StepTxt = "export xong"
+    If Len(Dir$(p)) = 0 Then Exit Function
+
+    g_StepTxt = "doc BMP"
+    OVC_Capture = OVC_ReadBmp(p)
+    On Error Resume Next
+    Kill p
+End Function
+
+Private Function OVC_ReadBmp(ByVal p As String) As Boolean
+    Dim ff As Integer
+    Dim n As Long
+    Dim b() As Byte
+    Dim off As Long
+    Dim w As Long
+    Dim h As Long
+    Dim bpp As Long
+    Dim stride As Long
+    Dim topDown As Boolean
+    Dim x As Long
+    Dim y As Long
+    Dim sy As Long
+    Dim o As Long
+    Dim d As Long
+    Dim bytesPx As Long
+
+    ff = FreeFile
+    Open p For Binary Access Read As #ff
+    n = LOF(ff)
+    If n < 54 Then
+        Close #ff
+        Exit Function
+    End If
+    ReDim b(0 To n - 1)
+    Get #ff, , b
+    Close #ff
+
+    If b(0) <> 66 Or b(1) <> 77 Then Exit Function
+    off = OVC_Rd32(b, 10)
+    w = OVC_Rd32(b, 18)
+    h = OVC_Rd32(b, 22)
+    bpp = CLng(b(28)) + CLng(b(29)) * 256&
+    If bpp <> 24 And bpp <> 32 Then Exit Function
+    If OVC_Rd32(b, 30) <> 0 And OVC_Rd32(b, 30) <> 3 Then Exit Function
+    topDown = False
+    If h < 0 Then
+        h = -h
+        topDown = True
+    End If
+    If w < 2 Or h < 2 Then Exit Function
+
+    bytesPx = bpp \ 8
+    stride = ((w * bpp + 31) \ 32) * 4
+    If off + stride * h > n Then Exit Function
+
+    g_W = w
+    g_H = h
+    ReDim g_Rgb(0 To w * h * 3 - 1)
+    For y = 0 To h - 1
+        If topDown Then sy = y Else sy = h - 1 - y
+        o = off + sy * stride
+        d = y * w * 3
+        For x = 0 To w - 1
+            g_Rgb(d) = b(o + 2)
+            g_Rgb(d + 1) = b(o + 1)
+            g_Rgb(d + 2) = b(o)
+            d = d + 3
+            o = o + bytesPx
+        Next x
+    Next y
+    OVC_ReadBmp = True
+End Function
+
+' ---------- 2. Tach nen -> mat na ----------
+
+Private Sub OVC_EstimateBg(ByVal mode As Long)
+    Dim cnt(0 To 4095) As Long
+    Dim sr(0 To 4095) As Long
+    Dim sg(0 To 4095) As Long
+    Dim sb(0 To 4095) As Long
+    Dim x As Long
+    Dim y As Long
+    Dim k As Long
+    Dim best As Long
+    Dim i As Long
+    Dim pass As Long
+    Dim idx As Long
+
+    If mode = 1 Then
+        g_BgR = 255: g_BgG = 255: g_BgB = 255
+        Exit Sub
+    End If
+    If mode = 2 Then
+        g_BgR = 0: g_BgG = 0: g_BgB = 0
+        Exit Sub
+    End If
+
+    For pass = 0 To 3
+        Select Case pass
+            Case 0: y = 0
+            Case 1: y = g_H - 1
+        End Select
+        If pass <= 1 Then
+            For x = 0 To g_W - 1
+                idx = (y * g_W + x) * 3
+                k = (CLng(g_Rgb(idx)) \ 16) * 256& + (CLng(g_Rgb(idx + 1)) \ 16) * 16& + (CLng(g_Rgb(idx + 2)) \ 16)
+                cnt(k) = cnt(k) + 1
+                sr(k) = sr(k) + g_Rgb(idx): sg(k) = sg(k) + g_Rgb(idx + 1): sb(k) = sb(k) + g_Rgb(idx + 2)
+            Next x
+        Else
+            If pass = 2 Then x = 0 Else x = g_W - 1
+            For y = 0 To g_H - 1
+                idx = (y * g_W + x) * 3
+                k = (CLng(g_Rgb(idx)) \ 16) * 256& + (CLng(g_Rgb(idx + 1)) \ 16) * 16& + (CLng(g_Rgb(idx + 2)) \ 16)
+                cnt(k) = cnt(k) + 1
+                sr(k) = sr(k) + g_Rgb(idx): sg(k) = sg(k) + g_Rgb(idx + 1): sb(k) = sb(k) + g_Rgb(idx + 2)
+            Next y
+        End If
+    Next pass
+
+    best = 0
+    For i = 1 To 4095
+        If cnt(i) > cnt(best) Then best = i
+    Next i
+    If cnt(best) > 0 Then
+        g_BgR = (sr(best) + cnt(best) \ 2) \ cnt(best)
+        g_BgG = (sg(best) + cnt(best) \ 2) \ cnt(best)
+        g_BgB = (sb(best) + cnt(best) \ 2) \ cnt(best)
+    Else
+        g_BgR = 255: g_BgG = 255: g_BgB = 255
+    End If
+End Sub
+
+Private Sub OVC_Blur(ByRef a() As Single, ByVal w As Long, ByVal h As Long, ByVal r As Long)
+    ' 1 luot lam mo hop (box) ngang roi doc, bien = 0.
+    Dim t() As Single
+    Dim x As Long
+    Dim y As Long
+    Dim rowB As Long
+    Dim s As Double
+    Dim inv As Double
+    Dim k As Long
+
+    If r <= 0 Then Exit Sub
+    ReDim t(0 To w * h - 1)
+    inv = 1# / (2 * r + 1)
+
+    For y = 0 To h - 1
+        rowB = y * w
+        s = 0
+        For k = 0 To r
+            If k <= w - 1 Then s = s + a(rowB + k)
+        Next k
+        t(rowB) = s * inv
+        For x = 1 To w - 1
+            If x + r <= w - 1 Then s = s + a(rowB + x + r)
+            If x - r - 1 >= 0 Then s = s - a(rowB + x - r - 1)
+            t(rowB + x) = s * inv
+        Next x
+    Next y
+
+    For x = 0 To w - 1
+        s = 0
+        For k = 0 To r
+            If k <= h - 1 Then s = s + t(k * w + x)
+        Next k
+        a(x) = s * inv
+        For y = 1 To h - 1
+            If y + r <= h - 1 Then s = s + t((y + r) * w + x)
+            If y - r - 1 >= 0 Then s = s - t((y - r - 1) * w + x)
+            a(y * w + x) = s * inv
+        Next y
+    Next x
+End Sub
+
+Private Function OVC_Label(ByRef m() As Byte, ByVal w As Long, ByVal h As Long, ByVal target As Byte, _
+                           ByRef lab() As Long, ByRef ar() As Long, ByRef tb() As Byte) As Long
+    ' Danh nhan thanh phan lien thong (4 huong) cua gia tri target.
+    Dim stk() As Long
+    Dim sp As Long
+    Dim n As Long
+    Dim cap As Long
+    Dim i As Long
+    Dim cur As Long
+    Dim cx As Long
+    Dim cy As Long
+    Dim a As Long
+    Dim t As Byte
+    Dim nb As Long
+
+    ReDim lab(0 To w * h - 1)
+    ReDim stk(0 To w * h)
+    cap = 256
+    ReDim ar(0 To cap)
+    ReDim tb(0 To cap)
+    n = 0
+
+    For i = 0 To w * h - 1
+        If m(i) = target And lab(i) = 0 Then
+            n = n + 1
+            If n > cap Then
+                cap = cap * 2
+                ReDim Preserve ar(0 To cap)
+                ReDim Preserve tb(0 To cap)
+            End If
+            a = 0
+            t = 0
+            sp = 0
+            stk(0) = i
+            sp = 1
+            lab(i) = n
+            Do While sp > 0
+                sp = sp - 1
+                cur = stk(sp)
+                a = a + 1
+                cy = cur \ w
+                cx = cur - cy * w
+                If cx = 0 Or cy = 0 Or cx = w - 1 Or cy = h - 1 Then t = 1
+                If cx > 0 Then
+                    nb = cur - 1
+                    If m(nb) = target And lab(nb) = 0 Then lab(nb) = n: stk(sp) = nb: sp = sp + 1
+                End If
+                If cx < w - 1 Then
+                    nb = cur + 1
+                    If m(nb) = target And lab(nb) = 0 Then lab(nb) = n: stk(sp) = nb: sp = sp + 1
+                End If
+                If cy > 0 Then
+                    nb = cur - w
+                    If m(nb) = target And lab(nb) = 0 Then lab(nb) = n: stk(sp) = nb: sp = sp + 1
+                End If
+                If cy < h - 1 Then
+                    nb = cur + w
+                    If m(nb) = target And lab(nb) = 0 Then lab(nb) = n: stk(sp) = nb: sp = sp + 1
+                End If
+            Loop
+            ar(n) = a
+            tb(n) = t
+        End If
+    Next i
+    OVC_Label = n
+End Function
+
+Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize As Long, _
+                          ByVal keepHoles As Boolean, ByVal bgMode As Long, ByVal sc As Double)
+    Dim n As Long
+    Dim i As Long
+    Dim x As Long
+    Dim y As Long
+    Dim d As Long
+    Dim dd As Long
+    Dim idx As Long
+    Dim r As Long
+    Dim minA As Long
+    Dim f() As Single
+    Dim lab() As Long
+    Dim ar() As Long
+    Dim tb() As Byte
+    Dim cnt As Long
+
+    g_StepTxt = "tach nen"
+    OVC_EstimateBg bgMode
+    n = g_W * g_H
+    ReDim g_Mask(0 To n - 1)
+    idx = 0
+    For i = 0 To n - 1
+        d = g_Rgb(idx) - g_BgR
+        If d < 0 Then d = -d
+        dd = g_Rgb(idx + 1) - g_BgG
+        If dd < 0 Then dd = -dd
+        If dd > d Then d = dd
+        dd = g_Rgb(idx + 2) - g_BgB
+        If dd < 0 Then dd = -dd
+        If dd > d Then d = dd
+        If d > tol Then g_Mask(i) = 1
+        idx = idx + 3
+    Next i
+
+    g_StepTxt = "lam min"
+    r = CLng(smooth / 100# * 4# * sc)
+    If r > 0 Then
+        ReDim f(0 To n - 1)
+        For i = 0 To n - 1
+            f(i) = g_Mask(i)
+        Next i
+        OVC_Blur f, g_W, g_H, r
+        OVC_Blur f, g_W, g_H, r
+        For i = 0 To n - 1
+            If f(i) >= 0.5 Then g_Mask(i) = 1 Else g_Mask(i) = 0
+        Next i
+    End If
+
+    minA = CLng(minSize * sc * sc)
+    If minA < 0 Then minA = 0
+
+    g_StepTxt = "loc dom"
+    cnt = OVC_Label(g_Mask, g_W, g_H, 1, lab, ar, tb)
+    For i = 0 To n - 1
+        If lab(i) > 0 Then
+            If ar(lab(i)) < minA Then g_Mask(i) = 0
+        End If
+    Next i
+
+    g_StepTxt = "lap lo"
+    cnt = OVC_Label(g_Mask, g_W, g_H, 0, lab, ar, tb)
+    For i = 0 To n - 1
+        If lab(i) > 0 Then
+            If tb(lab(i)) = 0 Then
+                If (Not keepHoles) Or ar(lab(i)) < minA Then g_Mask(i) = 1
+            End If
+        End If
+    Next i
+End Sub
+
+' ---------- 3. Do duong vien (marching squares) ----------
+
+Private Sub OVC_AddLoopPt(ByRef rx() As Single, ByRef ry() As Single, ByRef cap As Long, ByVal n As Long, ByVal x As Single, ByVal y As Single)
+    If n > cap Then
+        cap = cap * 2
+        ReDim Preserve rx(0 To cap)
+        ReDim Preserve ry(0 To cap)
+    End If
+    rx(n) = x
+    ry(n) = y
+End Sub
+
+Private Sub OVC_AddSeg(ByRef a1() As Long, ByRef a2() As Long, ByVal p As Long, ByVal q As Long)
+    If a1(p) < 0 Then a1(p) = q Else a2(p) = q
+    If a1(q) < 0 Then a1(q) = p Else a2(q) = p
+End Sub
+
+Private Sub OVC_DPRange(ByRef x() As Single, ByRef y() As Single, ByRef keep() As Byte, ByRef stk() As Long, _
+                        ByVal lo As Long, ByVal hi As Long, ByVal eps As Double)
+    Dim sp As Long
+    Dim a As Long
+    Dim b As Long
+    Dim i As Long
+    Dim mi As Long
+    Dim md As Double
+    Dim dx As Double
+    Dim dy As Double
+    Dim ln As Double
+    Dim dist As Double
+    Dim ax As Double
+    Dim ay As Double
+
+    sp = 0
+    stk(0) = lo
+    stk(1) = hi
+    sp = 2
+    Do While sp > 0
+        sp = sp - 2
+        a = stk(sp)
+        b = stk(sp + 1)
+        If b - a >= 2 Then
+            ax = x(a): ay = y(a)
+            dx = x(b) - ax
+            dy = y(b) - ay
+            ln = Sqr(dx * dx + dy * dy)
+            md = -1
+            mi = -1
+            For i = a + 1 To b - 1
+                If ln > 0.000000000001 Then
+                    dist = Abs((x(i) - ax) * dy - (y(i) - ay) * dx) / ln
+                Else
+                    dist = Sqr((x(i) - ax) * (x(i) - ax) + (y(i) - ay) * (y(i) - ay))
+                End If
+                If dist > md Then
+                    md = dist
+                    mi = i
+                End If
+            Next i
+            If md > eps Then
+                keep(mi) = 1
+                stk(sp) = a: stk(sp + 1) = mi
+                stk(sp + 2) = mi: stk(sp + 3) = b
+                sp = sp + 4
+            End If
+        End If
+    Loop
+End Sub
+
+Private Sub OVC_EmitLoop(ByRef rx() As Single, ByRef ry() As Single, ByVal n As Long, ByVal eps As Double)
+    ' rx/ry: n diem vong kin (can mang >= n+1 phan tu). Don gian hoa roi them vao g_PX/g_PY.
+    Dim keep() As Byte
+    Dim stk() As Long
+    Dim farI As Long
+    Dim i As Long
+    Dim best As Double
+    Dim d As Double
+    Dim cntK As Long
+    Dim startIdx As Long
+
+    If n < 3 Then Exit Sub
+    ReDim keep(0 To n)
+    ReDim stk(0 To 2 * (n + 4))
+    rx(n) = rx(0)
+    ry(n) = ry(0)
+
+    farI = 0
+    best = -1
+    For i = 1 To n - 1
+        d = (rx(i) - rx(0)) * (rx(i) - rx(0)) + (ry(i) - ry(0)) * (ry(i) - ry(0))
+        If d > best Then best = d: farI = i
+    Next i
+    keep(0) = 1
+    keep(farI) = 1
+    keep(n) = 1
+    OVC_DPRange rx, ry, keep, stk, 0, farI, eps
+    OVC_DPRange rx, ry, keep, stk, farI, n, eps
+
+    cntK = 0
+    For i = 0 To n - 1
+        If keep(i) = 1 Then cntK = cntK + 1
+    Next i
+    If cntK < 3 Then Exit Sub
+
+    startIdx = g_NP
+    If g_NP + cntK > UBound(g_PX) Then
+        ReDim Preserve g_PX(0 To (g_NP + cntK) * 2)
+        ReDim Preserve g_PY(0 To (g_NP + cntK) * 2)
+    End If
+    If g_NL + 2 > UBound(g_LS) Then ReDim Preserve g_LS(0 To (g_NL + 2) * 2)
+    For i = 0 To n - 1
+        If keep(i) = 1 Then
+            g_PX(g_NP) = rx(i)
+            g_PY(g_NP) = ry(i)
+            g_NP = g_NP + 1
+        End If
+    Next i
+    g_LS(g_NL) = startIdx
+    g_NL = g_NL + 1
+    g_LS(g_NL) = g_NP
+End Sub
+
+Private Sub OVC_Trace(ByVal smooth As Long, ByVal detail As Long, ByVal sc As Double)
+    Const PAD As Long = 3
+    Dim pw As Long
+    Dim ph As Long
+    Dim f() As Single
+    Dim ins() As Byte
+    Dim a1() As Long
+    Dim a2() As Long
+    Dim seen() As Byte
+    Dim x As Long
+    Dim y As Long
+    Dim r As Long
+    Dim i As Long
+    Dim cas As Long
+    Dim cen As Boolean
+    Dim eT As Long, eR As Long, eB As Long, eL As Long
+    Dim s As Long
+    Dim cur As Long
+    Dim prev As Long
+    Dim nx As Long
+    Dim rx() As Single
+    Dim ry() As Single
+    Dim cap As Long
+    Dim n As Long
+    Dim eps As Double
+    Dim k As Long
+    Dim fa As Single
+    Dim fb As Single
+    Dim u As Single
+    Dim t As Long
+    Dim ex As Long
+    Dim ey As Long
+
+    g_StepTxt = "do vien"
+    pw = g_W + 2 * PAD
+    ph = g_H + 2 * PAD
+    ReDim f(0 To pw * ph - 1)
+    For y = 0 To g_H - 1
+        For x = 0 To g_W - 1
+            If g_Mask(y * g_W + x) = 1 Then f((y + PAD) * pw + x + PAD) = 1
+        Next x
+    Next y
+    r = CLng(smooth / 100# * 4# * sc)
+    If r > 2 Then r = 2
+    If r > 0 Then
+        OVC_Blur f, pw, ph, r
+        OVC_Blur f, pw, ph, r
+    End If
+
+    ReDim ins(0 To pw * ph - 1)
+    For i = 0 To pw * ph - 1
+        If f(i) >= 0.5 Then ins(i) = 1
+    Next i
+
+    ReDim a1(0 To 2 * pw * ph - 1)
+    ReDim a2(0 To 2 * pw * ph - 1)
+    For i = 0 To 2 * pw * ph - 1
+        a1(i) = -1
+        a2(i) = -1
+    Next i
+
+    For y = 0 To ph - 2
+        For x = 0 To pw - 2
+            i = y * pw + x
+            cas = 0
+            If ins(i) = 1 Then cas = cas + 8
+            If ins(i + 1) = 1 Then cas = cas + 4
+            If ins(i + pw + 1) = 1 Then cas = cas + 2
+            If ins(i + pw) = 1 Then cas = cas + 1
+            If cas <> 0 And cas <> 15 Then
+                eT = 2 * i
+                eB = 2 * (i + pw)
+                eL = 2 * i + 1
+                eR = 2 * (i + 1) + 1
+                Select Case cas
+                    Case 1: OVC_AddSeg a1, a2, eL, eB
+                    Case 2: OVC_AddSeg a1, a2, eB, eR
+                    Case 3: OVC_AddSeg a1, a2, eL, eR
+                    Case 4: OVC_AddSeg a1, a2, eT, eR
+                    Case 6: OVC_AddSeg a1, a2, eT, eB
+                    Case 7: OVC_AddSeg a1, a2, eL, eT
+                    Case 8: OVC_AddSeg a1, a2, eT, eL
+                    Case 9: OVC_AddSeg a1, a2, eT, eB
+                    Case 11: OVC_AddSeg a1, a2, eT, eR
+                    Case 12: OVC_AddSeg a1, a2, eL, eR
+                    Case 13: OVC_AddSeg a1, a2, eR, eB
+                    Case 14: OVC_AddSeg a1, a2, eL, eB
+                    Case 5, 10
+                        cen = ((f(i) + f(i + 1) + f(i + pw + 1) + f(i + pw)) / 4 >= 0.5)
+                        If (cas = 5 And cen) Or (cas = 10 And Not cen) Then
+                            OVC_AddSeg a1, a2, eL, eT
+                            OVC_AddSeg a1, a2, eB, eR
+                        Else
+                            OVC_AddSeg a1, a2, eT, eR
+                            OVC_AddSeg a1, a2, eL, eB
+                        End If
+                End Select
+            End If
+        Next x
+    Next y
+
+    ReDim seen(0 To 2 * pw * ph - 1)
+    ReDim g_PX(0 To 4095)
+    ReDim g_PY(0 To 4095)
+    ReDim g_LS(0 To 255)
+    g_NL = 0
+    g_NP = 0
+    g_LS(0) = 0
+    eps = 0.15 + (100 - detail) / 100# * 2# * sc
+
+    cap = 4095
+    ReDim rx(0 To cap)
+    ReDim ry(0 To cap)
+
+    For s = 0 To 2 * pw * ph - 1
+        If a1(s) >= 0 And seen(s) = 0 Then
+            n = 0
+            prev = -1
+            cur = s
+            Do
+                seen(cur) = 1
+                ' vi tri cua canh cur (noi suy tuyen tinh tai muc 0.5)
+                t = cur \ 2
+                ey = t \ pw
+                ex = t - ey * pw
+                If (cur And 1) = 0 Then
+                    fa = f(t): fb = f(t + 1)
+                    If fb <> fa Then u = (0.5 - fa) / (fb - fa) Else u = 0.5
+                    OVC_AddLoopPt rx, ry, cap, n, ex + u - PAD, ey - PAD
+                Else
+                    fa = f(t): fb = f(t + pw)
+                    If fb <> fa Then u = (0.5 - fa) / (fb - fa) Else u = 0.5
+                    OVC_AddLoopPt rx, ry, cap, n, ex - PAD, ey + u - PAD
+                End If
+                n = n + 1
+                If a1(cur) <> prev Then nx = a1(cur) Else nx = a2(cur)
+                If nx < 0 Then Exit Do
+                If nx = s Then Exit Do
+                If seen(nx) = 1 Then Exit Do
+                prev = cur
+                cur = nx
+            Loop
+            If n + 1 > cap Then
+                cap = (n + 1) * 2
+                ReDim Preserve rx(0 To cap)
+                ReDim Preserve ry(0 To cap)
+            End If
+            OVC_EmitLoop rx, ry, n, eps
+        End If
+    Next s
+End Sub
+
+Private Sub OVC_Process(ByVal tol As Long, ByVal smooth As Long, ByVal minSize As Long, ByVal detail As Long, _
+                        ByVal keepHoles As Boolean, ByVal bgMode As Long)
+    Dim sc As Double
+    If g_W >= g_H Then sc = g_W / CT_REF Else sc = g_H / CT_REF
+    OVC_BuildMask tol, smooth, minSize, keepHoles, bgMode, sc
+    OVC_Trace smooth, detail, sc
+End Sub
+
+' ---------- 4. Xem truoc ----------
+
+Private Sub OVC_PutPx(ByRef buf() As Byte, ByVal x As Long, ByVal y As Long, ByVal stride As Long, ByVal r As Long, ByVal g As Long, ByVal b As Long)
+    Dim o As Long
+    If x < 0 Or y < 0 Or x >= g_W Or y >= g_H Then Exit Sub
+    o = 54 + (g_H - 1 - y) * stride + x * 3
+    buf(o) = b
+    buf(o + 1) = g
+    buf(o + 2) = r
+End Sub
+
+Private Sub OVC_Line(ByRef buf() As Byte, ByVal x0 As Long, ByVal y0 As Long, ByVal x1 As Long, ByVal y1 As Long, ByVal stride As Long)
+    Dim dx As Long
+    Dim dy As Long
+    Dim sx As Long
+    Dim sy As Long
+    Dim er As Long
+    Dim e2 As Long
+    Dim guard As Long
+
+    dx = Abs(x1 - x0)
+    dy = -Abs(y1 - y0)
+    If x0 < x1 Then sx = 1 Else sx = -1
+    If y0 < y1 Then sy = 1 Else sy = -1
+    er = dx + dy
+    guard = 0
+    Do
+        OVC_PutPx buf, x0, y0, stride, 230, 20, 20
+        If x0 = x1 And y0 = y1 Then Exit Do
+        e2 = 2 * er
+        If e2 >= dy Then er = er + dy: x0 = x0 + sx
+        If e2 <= dx Then er = er + dx: y0 = y0 + sy
+        guard = guard + 1
+        If guard > 100000 Then Exit Do
+    Loop
+End Sub
+
+Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
+    Dim buf() As Byte
+    Dim stride As Long
+    Dim total As Long
+    Dim x As Long
+    Dim y As Long
+    Dim o As Long
+    Dim idx As Long
+    Dim i As Long
+    Dim k As Long
+    Dim a As Long
+    Dim p As String
+    Dim ff As Integer
+    Dim xa As Long, ya As Long, xb As Long, yb As Long
+    Dim j As Long
+    Dim hdr As Long
+
+    stride = ((g_W * 3 + 3) \ 4) * 4
+    total = 54 + stride * g_H
+    ReDim buf(0 To total - 1)
+    buf(0) = 66: buf(1) = 77
+    buf(2) = total And &HFF: buf(3) = (total \ 256) And &HFF: buf(4) = (total \ 65536) And &HFF: buf(5) = (total \ 16777216) And &HFF
+    buf(10) = 54
+    buf(14) = 40
+    buf(18) = g_W And &HFF: buf(19) = (g_W \ 256) And &HFF
+    buf(22) = g_H And &HFF: buf(23) = (g_H \ 256) And &HFF
+    buf(26) = 1
+    buf(28) = 24
+
+    a = opacity
+    For y = 0 To g_H - 1
+        o = 54 + (g_H - 1 - y) * stride
+        idx = y * g_W
+        For x = 0 To g_W - 1
+            i = (idx + x) * 3
+            If g_Mask(idx + x) = 1 Then
+                buf(o) = g_Rgb(i + 2)
+                buf(o + 1) = g_Rgb(i + 1)
+                buf(o + 2) = g_Rgb(i)
+            Else
+                buf(o) = g_Rgb(i + 2) + (255 - g_Rgb(i + 2)) * a \ 255
+                buf(o + 1) = g_Rgb(i + 1) + (255 - g_Rgb(i + 1)) * a \ 255
+                buf(o + 2) = g_Rgb(i) + (255 - g_Rgb(i)) * a \ 255
+            End If
+            o = o + 3
+        Next x
+    Next y
+
+    For k = 0 To g_NL - 1
+        hdr = g_LS(k)
+        For j = g_LS(k) To g_LS(k + 1) - 1
+            xa = CLng(g_PX(j)): ya = CLng(g_PY(j))
+            If j = g_LS(k + 1) - 1 Then
+                xb = CLng(g_PX(hdr)): yb = CLng(g_PY(hdr))
+            Else
+                xb = CLng(g_PX(j + 1)): yb = CLng(g_PY(j + 1))
+            End If
+            OVC_Line buf, xa, ya, xb, yb, stride
+        Next j
+    Next k
+
+    p = Environ$("TEMP") & "\ovqr_ct_pv.bmp"
+    On Error Resume Next
+    Kill p
+    On Error GoTo 0
+    ff = FreeFile
+    Open p For Binary Access Write As #ff
+    Put #ff, , buf
+    Close #ff
+    Set f.imgCt.Picture = LoadPicture(p)
+End Sub
+
+' ---------- 5. Giao dien ----------
+
+Private Function OVC_AddLbl(ByVal des As Object, ByVal nm As String, ByVal cap As String, ByVal l As Single, ByVal t As Single, ByVal w As Single, ByVal h As Single) As Object
+    Dim c As Object
+    Set c = des.Controls.Add("Forms.Label.1", nm, True)
+    c.Caption = cap
+    c.Left = l: c.Top = t: c.Width = w: c.Height = h
+    Set OVC_AddLbl = c
+End Function
+
+Private Function OVC_AddSb(ByVal des As Object, ByVal nm As String, ByVal t As Single, ByVal mn As Long, ByVal mx As Long, ByVal v As Long) As Object
+    Dim c As Object
+    Set c = des.Controls.Add("Forms.ScrollBar.1", nm, True)
+    c.Left = 424: c.Top = t: c.Width = 262: c.Height = 14
+    c.Min = mn
+    c.Max = mx
+    c.SmallChange = 1
+    c.LargeChange = IIf(mx > 100, 10, 5)
+    c.Value = v
+    Set OVC_AddSb = c
+End Function
+
+Public Sub OVC_RebuildUI()
+    ' Xoa form cu (neu co) truoc khi dung lai. Ten form da xoa bi chan den khi khoi dong lai Corel -> doi ten CT_FORM.
+    Dim vbeObj As Object
+    Dim prj As Object
+    Dim c As Object
+    Dim n As Long
+    Dim i As Long
+    On Error Resume Next
+    For i = VBA.UserForms.Count - 1 To 0 Step -1
+        Unload VBA.UserForms(i)
+    Next i
+    Set vbeObj = Application.VBE
+    Set prj = OVC_FindProject(vbeObj)
+    If prj Is Nothing Then Exit Sub
+    For Each c In prj.VBComponents
+        If c.Type = 3 Then
+            If Left$(CStr(c.Name), 10) = "frmOVConto" Then
+                prj.VBComponents.Remove c
+                n = n + 1
+            End If
+        End If
+    Next c
+    OVC_Msg VN("\u0110\u00e3 x\u00f3a form vi\u1ec1n c\u0169 (") & CStr(n) & VN("). B\u00e2y gi\u1edd ch\u1ea1y OVC_SetupUI."), vbInformation
+End Sub
+
+Private Function OVC_FindProject(ByVal vbeObj As Object) As Object
+    Dim p As Object
+    Dim comp As Object
+    Dim ln As Long
+    On Error Resume Next
+    For Each p In vbeObj.VBProjects
+        For Each comp In p.VBComponents
+            If comp.Type = 1 Then
+                ln = 0
+                ln = comp.CodeModule.ProcStartLine("OVC_SetupUI", 0)
+                If Err.Number = 0 And ln > 0 Then
+                    Set OVC_FindProject = p
+                    Exit Function
+                End If
+                Err.Clear
+            End If
+        Next comp
+        Err.Clear
+    Next p
+End Function
+
+Public Sub OVC_SetupUI()
+    Dim vbeObj As Object
+    Dim prj As Object
+    Dim comp As Object
+    Dim c As Object
+    Dim des As Object
+    Dim ctl As Object
+    Dim code As String
+    Dim found As Boolean
+    Dim stage As String
+
+    On Error GoTo EH
+    stage = "vbe"
+    Set vbeObj = Application.VBE
+    Set prj = OVC_FindProject(vbeObj)
+    If prj Is Nothing Then Set prj = vbeObj.ActiveVBProject
+
+    For Each c In prj.VBComponents
+        If StrComp(CStr(c.Name), CT_FORM, vbTextCompare) = 0 Then found = True
+    Next c
+    If found Then Exit Sub
+
+    stage = "tao form"
+    Set comp = prj.VBComponents.Add(3)
+    comp.Name = CT_FORM
+    comp.Properties("Caption") = "Tao vien tu anh"
+    comp.Properties("Width") = 704
+    comp.Properties("Height") = 384
+    Set des = comp.Designer
+
+    stage = "preview"
+    Set ctl = OVC_AddLbl(des, "lblPv", VN("Xem tr\u01b0\u1edbc"), 12, 4, 200, 14)
+    ctl.Font.Bold = True
+    Set ctl = des.Controls.Add("Forms.Image.1", "imgCt", True)
+    ctl.Left = 12: ctl.Top = 20: ctl.Width = 400: ctl.Height = 300
+    ctl.PictureSizeMode = 1
+    ctl.BorderStyle = 1
+    ctl.BackColor = &HFFFFFF
+    Set ctl = OVC_AddLbl(des, "lblStat", "", 12, 326, 400, 28)
+    ctl.Font.Size = 8
+    ctl.ForeColor = &H808080
+
+    stage = "thanh truot"
+    Set ctl = OVC_AddLbl(des, "lblOp", VN("\u0110\u1ed9 m\u1edd n\u1ec1n"), 424, 4, 150, 14)
+    Set ctl = OVC_AddLbl(des, "lblOpV", "150", 640, 4, 46, 14)
+    ctl.TextAlign = 3
+    Set ctl = OVC_AddSb(des, "sbOp", 18, 0, 255, 150)
+
+    Set ctl = OVC_AddLbl(des, "lblTol", VN("Ng\u01b0\u1ee1ng t\u00e1ch n\u1ec1n (Tolerance)"), 424, 40, 200, 14)
+    Set ctl = OVC_AddLbl(des, "lblTolV", "40", 640, 40, 46, 14)
+    ctl.TextAlign = 3
+    Set ctl = OVC_AddSb(des, "sbTol", 54, 0, 255, 40)
+
+    Set ctl = OVC_AddLbl(des, "lblSm", VN("L\u00e0m m\u1ecbn (Smoothing)"), 424, 76, 200, 14)
+    Set ctl = OVC_AddLbl(des, "lblSmV", "50", 640, 76, 46, 14)
+    ctl.TextAlign = 3
+    Set ctl = OVC_AddSb(des, "sbSm", 90, 0, 100, 50)
+
+    Set ctl = OVC_AddLbl(des, "lblMin", VN("L\u1ecdc \u0111\u1ed1m nh\u1ecf (Min Size)"), 424, 112, 200, 14)
+    Set ctl = OVC_AddLbl(des, "lblMinV", "20", 640, 112, 46, 14)
+    ctl.TextAlign = 3
+    Set ctl = OVC_AddSb(des, "sbMin", 126, 0, 500, 20)
+
+    Set ctl = OVC_AddLbl(des, "lblDet", VN("Chi ti\u1ebft (Detail)"), 424, 148, 200, 14)
+    Set ctl = OVC_AddLbl(des, "lblDetV", "50", 640, 148, 46, 14)
+    ctl.TextAlign = 3
+    Set ctl = OVC_AddSb(des, "sbDet", 162, 0, 100, 50)
+
+    stage = "tuy chon"
+    Set ctl = OVC_AddLbl(des, "lblBg", VN("M\u00e0u n\u1ec1n"), 424, 190, 70, 16)
+    Set ctl = des.Controls.Add("Forms.ComboBox.1", "cboBg", True)
+    ctl.Style = 2
+    ctl.Left = 500: ctl.Top = 187: ctl.Width = 110: ctl.Height = 20
+
+    Set ctl = OVC_AddLbl(des, "lblCn", VN("Ki\u1ec3u g\u00f3c"), 424, 216, 70, 16)
+    Set ctl = des.Controls.Add("Forms.ComboBox.1", "cboCn", True)
+    ctl.Style = 2
+    ctl.Left = 500: ctl.Top = 213: ctl.Width = 110: ctl.Height = 20
+
+    Set ctl = OVC_AddLbl(des, "lblOff", VN("C\u00e1ch m\u00e9p (mm)"), 424, 242, 90, 16)
+    Set ctl = des.Controls.Add("Forms.TextBox.1", "txtOff", True)
+    ctl.Left = 520: ctl.Top = 239: ctl.Width = 60: ctl.Height = 20
+    ctl.Value = "0"
+
+    Set ctl = des.Controls.Add("Forms.CheckBox.1", "chkHoles", True)
+    ctl.Caption = VN("Gi\u1eef l\u1ed7 (Keep Holes)")
+    ctl.Left = 424: ctl.Top = 266: ctl.Width = 180: ctl.Height = 18
+    Set ctl = des.Controls.Add("Forms.CheckBox.1", "chkAuto", True)
+    ctl.Caption = VN("T\u1ef1 c\u1eadp nh\u1eadt xem tr\u01b0\u1edbc khi k\u00e9o")
+    ctl.Left = 424: ctl.Top = 286: ctl.Width = 240: ctl.Height = 18
+    ctl.Value = True
+
+    stage = "nut"
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdTrace", True)
+    ctl.Caption = VN("D\u00f2 vi\u1ec1n (Trace)")
+    ctl.Left = 424: ctl.Top = 316: ctl.Width = 86: ctl.Height = 28
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdApply", True)
+    ctl.Caption = VN("\u00c1p d\u1ee5ng (Apply)")
+    ctl.Left = 516: ctl.Top = 316: ctl.Width = 96: ctl.Height = 28
+    ctl.Default = True
+    Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdCancel", True)
+    ctl.Caption = VN("H\u1ee7y (Cancel)")
+    ctl.Left = 618: ctl.Top = 316: ctl.Width = 68: ctl.Height = 28
+    ctl.Cancel = True
+
+    stage = "code"
+    code = "Option Explicit" & vbCrLf
+    code = code & "Private Sub UserForm_Initialize()" & vbCrLf & "  Me.Font.Name = ""Segoe UI""" & vbCrLf & "  OVC_InitForm Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbOp_Change()" & vbCrLf & "  OVC_OnChange Me, 0" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbTol_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbSm_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbMin_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbDet_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cboBg_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub chkHoles_Click()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdTrace_Click()" & vbCrLf & "  OVC_Run Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdApply_Click()" & vbCrLf & "  OVC_Apply Me" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub cmdCancel_Click()" & vbCrLf & "  Unload Me" & vbCrLf & "End Sub" & vbCrLf
+    comp.CodeModule.AddFromString code
+    Exit Sub
+
+EH:
+    OVC_Msg "Loi tao form (" & stage & "): " & Err.Number & " " & Err.Description, vbExclamation
+End Sub
+
+Public Sub OVC_InitForm(ByVal f As Object)
+    Dim bad As String
+    g_Busy = True
+    On Error Resume Next
+    f.cboBg.Clear
+    f.cboBg.AddItem VN("T\u1ef1 \u0111\u1ed9ng")
+    f.cboBg.AddItem VN("Tr\u1eafng")
+    f.cboBg.AddItem VN("\u0110en")
+    f.cboCn.Clear
+    f.cboCn.AddItem VN("Tr\u00f2n (Round)")
+    f.cboCn.AddItem VN("Nh\u1ecdn (Sharp)")
+    If Err.Number <> 0 Then bad = bad & "combo:" & Err.Description & ";": Err.Clear
+    f.sbOp.Value = OVC_GetI("Opacity", 150)
+    If Err.Number <> 0 Then bad = bad & "sbOp:" & Err.Description & ";": Err.Clear
+    f.sbTol.Value = OVC_GetI("Tol", 40)
+    If Err.Number <> 0 Then bad = bad & "sbTol:" & Err.Description & ";": Err.Clear
+    f.sbSm.Value = OVC_GetI("Smooth", 50)
+    If Err.Number <> 0 Then bad = bad & "sbSm:" & Err.Description & ";": Err.Clear
+    f.sbMin.Value = OVC_GetI("MinSize", 20)
+    If Err.Number <> 0 Then bad = bad & "sbMin:" & Err.Description & ";": Err.Clear
+    f.sbDet.Value = OVC_GetI("Detail", 50)
+    If Err.Number <> 0 Then bad = bad & "sbDet:" & Err.Description & ";": Err.Clear
+    f.cboBg.ListIndex = OVC_GetI("Bg", 0)
+    If Err.Number <> 0 Then bad = bad & "cboBg:" & Err.Description & ";": Err.Clear
+    f.cboCn.ListIndex = OVC_GetI("Corner", 0)
+    If Err.Number <> 0 Then bad = bad & "cboCn:" & Err.Description & ";": Err.Clear
+    f.txtOff.Value = GetSetting("OngVietCorel", "Contour", "OffMM", "0")
+    If Err.Number <> 0 Then bad = bad & "txtOff:" & Err.Description & ";": Err.Clear
+    f.chkHoles.Value = (OVC_GetI("Holes", 0) = 1)
+    If Err.Number <> 0 Then bad = bad & "chkHoles:" & Err.Description & ";": Err.Clear
+    OVC_Labels f
+    If Err.Number <> 0 Then bad = bad & "labels:" & Err.Description & ";": Err.Clear
+    If Len(bad) > 0 Then f.lblStat.Caption = "Init: " & bad
+    g_Busy = False
+End Sub
+
+Private Function OVC_GetI(ByVal k As String, ByVal d As Long) As Long
+    OVC_GetI = CLng(Val(GetSetting("OngVietCorel", "Contour", k, CStr(d))))
+End Function
+
+Private Sub OVC_Labels(ByVal f As Object)
+    f.lblOpV.Caption = CStr(f.sbOp.Value)
+    f.lblTolV.Caption = CStr(f.sbTol.Value)
+    f.lblSmV.Caption = CStr(f.sbSm.Value)
+    f.lblMinV.Caption = CStr(f.sbMin.Value)
+    f.lblDetV.Caption = CStr(f.sbDet.Value)
+End Sub
+
+Private Sub OVC_SaveSettings(ByVal f As Object)
+    SaveSetting "OngVietCorel", "Contour", "Opacity", CStr(f.sbOp.Value)
+    SaveSetting "OngVietCorel", "Contour", "Tol", CStr(f.sbTol.Value)
+    SaveSetting "OngVietCorel", "Contour", "Smooth", CStr(f.sbSm.Value)
+    SaveSetting "OngVietCorel", "Contour", "MinSize", CStr(f.sbMin.Value)
+    SaveSetting "OngVietCorel", "Contour", "Detail", CStr(f.sbDet.Value)
+    SaveSetting "OngVietCorel", "Contour", "Bg", CStr(f.cboBg.ListIndex)
+    SaveSetting "OngVietCorel", "Contour", "Corner", CStr(f.cboCn.ListIndex)
+    SaveSetting "OngVietCorel", "Contour", "OffMM", CStr(f.txtOff.Value)
+    SaveSetting "OngVietCorel", "Contour", "Holes", IIf(f.chkHoles.Value, "1", "0")
+End Sub
+
+Private Function OVC_GetForm() As Object
+    Dim i As Long
+    For i = 0 To VBA.UserForms.Count - 1
+        If StrComp(CStr(VBA.UserForms(i).Name), CT_FORM, vbTextCompare) = 0 Then
+            Set OVC_GetForm = VBA.UserForms(i)
+            Exit Function
+        End If
+    Next i
+    Set OVC_GetForm = VBA.UserForms.Add(CT_FORM)
+End Function
+
+Public Sub OVC_Show()
+    Dim doc As Object
+    Dim f As Object
+    On Error GoTo EH
+    If Documents.Count = 0 Then
+        OVC_Msg VN("Ch\u01b0a c\u00f3 t\u00e0i li\u1ec7u n\u00e0o \u0111ang m\u1edf."), vbExclamation
+        Exit Sub
+    End If
+    Set doc = ActiveDocument
+    If doc.SelectionRange.Count = 0 Then
+        OVC_Msg VN("H\u00e3y ch\u1ecdn \u1ea3nh (ho\u1eb7c h\u00ecnh) c\u1ea7n t\u1ea1o vi\u1ec1n tr\u01b0\u1edbc."), vbExclamation
+        Exit Sub
+    End If
+    g_Ready = False
+    g_StepTxt = "getform"
+    Set f = OVC_GetForm()
+    If f Is Nothing Then Exit Sub
+    g_StepTxt = "capture"
+    If Not OVC_Capture(doc, CT_PREV_SIDE) Then
+        OVC_Msg VN("Kh\u00f4ng l\u1ea5y \u0111\u01b0\u1ee3c \u1ea3nh t\u1eeb v\u00f9ng ch\u1ecdn. [") & g_StepTxt & "]", vbExclamation
+        Exit Sub
+    End If
+    g_Busy = True
+    If f.cboCn.ListIndex < 0 Then f.cboCn.ListIndex = 0
+    If f.cboBg.ListIndex < 0 Then f.cboBg.ListIndex = 0
+    g_Busy = False
+    g_Ready = True
+    g_StepTxt = "show"
+    f.Show vbModeless
+    g_StepTxt = "run"
+    OVC_Run f
+    Exit Sub
+EH:
+    OVC_Msg VN("Kh\u00f4ng m\u1edf \u0111\u01b0\u1ee3c form vi\u1ec1n (") & CT_FORM & "). " & Err.Number & ": " & Err.Description & " [" & g_StepTxt & "]" & vbCrLf & _
+            VN("H\u00e3y ch\u1ea1y OVC_SetupUI tr\u01b0\u1edbc."), vbExclamation
+End Sub
+
+Public Sub OVC_OnChange(ByVal f As Object, ByVal kind As Long)
+    If g_Busy Then Exit Sub
+    OVC_Labels f
+    If Not g_Ready Then Exit Sub
+    If kind = 0 Then
+        OVC_Render f, CLng(f.sbOp.Value)
+    Else
+        If f.chkAuto.Value Then OVC_Run f
+    End If
+End Sub
+
+Public Sub OVC_Run(ByVal f As Object)
+    Dim t0 As Double
+    If Not g_Ready Then Exit Sub
+    On Error GoTo EH
+    t0 = Timer
+    OVC_Process CLng(f.sbTol.Value), CLng(f.sbSm.Value), CLng(f.sbMin.Value), CLng(f.sbDet.Value), CBool(f.chkHoles.Value), f.cboBg.ListIndex
+    OVC_Render f, CLng(f.sbOp.Value)
+    f.lblStat.Caption = VN("S\u1ed1 \u0111\u01b0\u1eddng vi\u1ec1n: ") & CStr(g_NL) & VN("  |  S\u1ed1 \u0111i\u1ec3m: ") & CStr(g_NP) & _
+                        VN("  |  M\u00e0u n\u1ec1n RGB(") & g_BgR & "," & g_BgG & "," & g_BgB & ")  |  " & Format$(Timer - t0, "0.00") & " s"
+    Exit Sub
+EH:
+    f.lblStat.Caption = "Loi: " & Err.Number & " " & Err.Description & " [" & g_StepTxt & "]"
+End Sub
+
+' ---------- 6. Ap dung: tao curve trong Corel ----------
+
+Public Sub OVC_Apply(ByVal f As Object)
+    Dim doc As Object
+    Dim c As Object
+    Dim sp As Object
+    Dim shp As Object
+    Dim k As Long
+    Dim i As Long
+    Dim i0 As Long
+    Dim i1 As Long
+    Dim offMM As Double
+    Dim oldUnit As Long
+    Dim cmdOpen As Boolean
+    Dim stage As String
+    Dim eff As Effect
+    Dim ts As Shape
+    Dim tr As ShapeRange
+    Dim p As Object
+    Dim res As Object
+    Dim cn As Long
+    Dim sx As Double
+    Dim sy As Double
+    Dim lyr As Object
+
+    On Error GoTo EH
+    Set doc = ActiveDocument
+    If doc.SelectionRange.Count = 0 Then
+        OVC_Msg VN("V\u00f9ng ch\u1ecdn \u0111\u00e3 b\u1ecb b\u1ecf. H\u00e3y ch\u1ecdn l\u1ea1i \u1ea3nh r\u1ed3i m\u1edf l\u1ea1i."), vbExclamation
+        Exit Sub
+    End If
+    OVC_SaveSettings f
+    offMM = Val(Replace$(CStr(f.txtOff.Value), ",", "."))
+    If offMM < 0 Then offMM = 0
+    cn = f.cboCn.ListIndex
+
+    oldUnit = doc.Unit
+    doc.Unit = cdrMillimeter
+    doc.BeginCommandGroup VN("T\u1ea1o vi\u1ec1n \u1ea3nh")
+    cmdOpen = True
+
+    stage = "capture"
+    If Not OVC_Capture(doc, CT_FINAL_SIDE) Then Err.Raise vbObjectError + 700, "OVC", VN("Kh\u00f4ng l\u1ea5y \u0111\u01b0\u1ee3c \u1ea3nh")
+    stage = "process"
+    OVC_Process CLng(f.sbTol.Value), CLng(f.sbSm.Value), CLng(f.sbMin.Value), CLng(f.sbDet.Value), CBool(f.chkHoles.Value), f.cboBg.ListIndex
+    If g_NL = 0 Then
+        doc.EndCommandGroup
+        cmdOpen = False
+        doc.Unit = oldUnit
+        OVC_Msg VN("Kh\u00f4ng t\u00ecm th\u1ea5y vi\u1ec1n. Th\u1eed gi\u1ea3m Ng\u01b0\u1ee1ng t\u00e1ch n\u1ec1n ho\u1eb7c \u0111\u1ed5i M\u00e0u n\u1ec1n."), vbExclamation
+        Exit Sub
+    End If
+
+    stage = "curve"
+    sx = g_BW / g_W
+    sy = g_BH / g_H
+    Set c = Application.CreateCurve(doc)
+    For k = 0 To g_NL - 1
+        i0 = g_LS(k)
+        i1 = g_LS(k + 1) - 1
+        Set sp = c.CreateSubPath(g_BX + (g_PX(i0) + 0.5) * sx, g_BYTop - (g_PY(i0) + 0.5) * sy)
+        For i = i0 + 1 To i1
+            sp.AppendLineSegment g_BX + (g_PX(i) + 0.5) * sx, g_BYTop - (g_PY(i) + 0.5) * sy
+        Next i
+        sp.Closed = True
+    Next k
+    Set lyr = doc.ActiveLayer
+    Set shp = lyr.CreateCurve(c)
+
+    If offMM > 0.0001 Then
+        stage = "contour"
+        Set ts = shp
+        Set eff = ts.CreateContour(cdrContourOutside, CDbl(offMM), CLng(1))
+        stage = "corner"
+        On Error Resume Next
+        Select Case cn
+            Case 1: eff.Contour.CornerType = 0
+            Case Else: eff.Contour.CornerType = 1
+        End Select
+        On Error GoTo EH
+        stage = "separate"
+        Set tr = eff.Separate
+        Set res = Nothing
+        For Each p In tr
+            If p.StaticID <> shp.StaticID Then Set res = p
+        Next p
+        If Not res Is Nothing Then
+            shp.Delete
+            Set shp = res
+        End If
+    End If
+
+    stage = "dinh dang"
+    shp.Fill.ApplyNoFill
+    shp.Outline.Width = 0.1
+    shp.Outline.Color.RGBAssign 255, 0, 0
+    shp.Name = "VIEN_ANH"
+    doc.ClearSelection
+    shp.CreateSelection
+
+    doc.EndCommandGroup
+    cmdOpen = False
+    doc.Unit = oldUnit
+    ActiveWindow.Refresh
+    Unload f
+    Exit Sub
+
+EH:
+    Dim msg As String
+    msg = "Loi " & Err.Number & ": " & Err.Description & " [" & stage & " / " & g_StepTxt & "]"
+    On Error Resume Next
+    If cmdOpen Then doc.EndCommandGroup
+    doc.Unit = oldUnit
+    OVC_Msg msg, vbCritical
+End Sub

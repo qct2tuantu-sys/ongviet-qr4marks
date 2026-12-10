@@ -15,3 +15,6 @@ Cấu trúc:
 
 Tình trạng kiểm tra: đường may mới thử trên một hình elip; xuất PLT chưa thử trên máy cắt thật;
 hằng số căn tọa độ PLT (16 / 33) suy từ một job mẫu.
+
+## V20.14 - Viền ảnh
+Nút "Viền ảnh" tạo vector viền từ ảnh bitmap (tách nền theo ngưỡng, làm mịn, lọc đốm, giữ/lấp lỗ, cách mép mm, góc Tròn/Nhọn). Mã nguồn: `src/ModContour.bas` (module riêng `ModContour`, vào bằng `OVC_Show`; form `frmOVContour1` dựng bằng `OVC_SetupUI`).

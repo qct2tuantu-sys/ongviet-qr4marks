@@ -1,4 +1,4 @@
-﻿PHIÊN BẢN V20.13 (hiện trên tiêu đề bảng)
+﻿PHIÊN BẢN V20.14 (hiện trên tiêu đề bảng)
 
 CÀI "TẠO ĐIỂM NHẬN DIỆN THÔNG MINH" V20 SANG MÁY KHÁC
 =====================================================
@@ -23,6 +23,18 @@ BƯỚC 2 - Mở form
 BƯỚC 3 - Thanh công cụ có icon (tùy chọn)
   Làm như bước 2 nhưng gõ:  Module1.QR4Marks_AddToolbar_V20
   Kéo thanh "OngViet QR4Marks" lên thanh thuộc tính nếu muốn.
+
+V20.14 - VIỀN ẢNH (TẠO VECTOR VIỀN TỪ ẢNH BITMAP)
+  Nút "Viền ảnh" (nút thứ 10 trên thanh công cụ). Cách dùng:
+  1. Chọn 1 ảnh bitmap (hoặc 1 hình bất kỳ) trong Corel, bấm "Viền ảnh".
+  2. Kéo các thanh: Độ mờ nền (chỉ để nhìn), Ngưỡng tách nền (Tolerance, thang 0-255, mặc định 40),
+     Làm mịn (Smoothing), Lọc đốm nhỏ (Min Size), Chi tiết (Detail). Khung bên trái cho xem trước đường viền đỏ.
+  3. Màu nền: Tự động (lấy từ viền ảnh) / Trắng / Đen. Kiểu góc: Tròn (Round) / Nhọn (Sharp).
+  4. Cách mép (mm): 0 = bám sát ảnh; >0 = nới viền ra ngoài X mm (Contour của Corel).
+  5. Tick "Giữ lỗ" nếu muốn giữ các lỗ bên trong; bỏ tick thì lấp hết lỗ.
+  6. Bấm "Áp dụng": tạo đường cong đỏ tên VIEN_ANH (không tô, nét 0.1 mm). Bấm "Dò viền" để chạy lại xem trước.
+  Lưu ý: chưa có Mask Editor (tô tay vùng giữ/bỏ). Nên dùng ảnh nền sạch (ảnh đơn sắc cho kết quả tốt nhất).
+  Có thể chạy riêng không cần mở bảng chính: Tools > Scripts > Run Script > OngVietQR4Marks > ModContour.OVC_Show
 
 V20.13 - GIAO DIỆN TIẾNG VIỆT CÓ DẤU
   Toàn bộ nhãn, nút, gợi ý (rê chuột) và hộp thông báo đều tiếng Việt có dấu.

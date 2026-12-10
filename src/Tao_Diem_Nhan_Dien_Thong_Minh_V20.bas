@@ -4,8 +4,9 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool17"
+Private Const FORM_NAME_V20 As String = "frmOVTool18"
 Private Const FORM_NAME_OLD15_V20 As String = "frmOVTool15"
+Private Const FORM_NAME_OLD17_V20 As String = "frmOVTool17"
 Private Const FORM_NAME_OLD16_V20 As String = "frmOVTool16"
 Private Const FORM_NAME_OLD14_V20 As String = "frmOVTool14"
 Private Const FORM_NAME_OLD13_V20 As String = "frmOVTool13"
@@ -27,7 +28,7 @@ Private Const UI_H_FULL_V20 As Single = 640
 Private Const UI_H_PV_V20 As Single = 492
 Private Const UI_TOP_BODY_V20 As Single = 98
 Private Const UI_SCROLL_V20 As Single = 836
-Private Const UI_W_BAR_V20 As Single = 472
+Private Const UI_W_BAR_V20 As Single = 520
 Private Const UI_W_PV_V20 As Single = 1100
 Private Const ORD_FEEDWIN_V20 As Long = 2000
 Private Const ORD_BAND_V20 As Long = 5600
@@ -125,7 +126,7 @@ End Function
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Thanh tieu de form la ANSI nen dung chuoi khong dau.
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.13 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.14 - Hotline: 039 2828 211"
 End Function
 
 Public Sub QR4Marks_FixTitle_V20()
@@ -243,7 +244,9 @@ Public Sub QR4Marks_SetupUI_V20()
 
     Set ctl = AddIconButtonV20(des, "cmdPass", ChrW(&H22EE) & vbCr & VN("Chia pass"), 398, 42, VN("Chia \u0111i\u1ec3m \u0111\u1ecbnh v\u1ecb: th\u00eam c\u1eb7p ch\u1ea5m + s\u1ed1 pass d\u1ecdc 2 c\u1ea1nh (ch\u1ecdn c\u1ea3 c\u1ee5m c\u00f3 4 mark)"))
 
-    AddLineV20 des, "linBar", 14, 94, 424
+    Set ctl = AddIconButtonV20(des, "cmdContour", ChrW(&H25EF) & vbCr & VN("Vi\u1ec1n \u1ea3nh"), 446, 42, VN("T\u1ea1o vector vi\u1ec1n t\u1eeb \u1ea3nh bitmap \u0111ang ch\u1ecdn (Trace / Smoothing / Min Size / c\u00e1ch m\u00e9p mm)"))
+
+    AddLineV20 des, "linBar", 14, 94, 472
 
     ' ===== QR =====
     stage = VN("T\u1ea1o QR")
@@ -464,6 +467,10 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_MultiMark_V20" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
+    formCode = formCode & "Private Sub cmdContour_Click()" & vbCrLf
+    formCode = formCode & "  ModContour.OVC_Show" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+
     formCode = formCode & "Private Sub cmdBCRandom_Click()" & vbCrLf
     formCode = formCode & "  Me.txtBCValue.Value = QR4Marks_RandomBarcode_V20()" & vbCrLf
     formCode = formCode & "  Me.txtCode.Value = QR4Marks_RandomCode_V20()" & vbCrLf
@@ -645,7 +652,7 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.Font.Name = "Segoe UI"
 
     For Each ctl In f.Controls
-        If InStr(" cmdCreate cmdQuickQR cmdQuickMark cmdQuickBC cmdExport cmdSettings cmdClose cmdStitch cmdPass ", " " & ctl.Name & " ") = 0 Then
+        If InStr(" cmdCreate cmdQuickQR cmdQuickMark cmdQuickBC cmdExport cmdSettings cmdClose cmdStitch cmdPass cmdContour ", " " & ctl.Name & " ") = 0 Then
             ctl.Font.Name = "Segoe UI"
         End If
     Next ctl
@@ -2836,6 +2843,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD14_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD15_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD16_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD17_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
