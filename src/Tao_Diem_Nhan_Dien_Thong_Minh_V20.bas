@@ -3280,7 +3280,7 @@ Public Sub QR4Marks_MultiMark_V20()
         t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
         t.Fill.UniformColor.RGBAssign 0, 0, 0
         t.Outline.SetNoOutline
-        t.CenterX = xMin - r * 2 - t.SizeWidth / 2
+        t.CenterX = xMin - r - t.SizeWidth / 2
         t.CenterY = cy + (yMax - yMin) / n / 2
         t.Name = "PASS_" & CStr(i)
         srAll.Add t
@@ -3289,7 +3289,7 @@ Public Sub QR4Marks_MultiMark_V20()
     t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
     t.Fill.UniformColor.RGBAssign 0, 0, 0
     t.Outline.SetNoOutline
-    t.CenterX = xMin - r * 2 - t.SizeWidth / 2
+    t.CenterX = xMin - r - t.SizeWidth / 2
     t.CenterY = yMin + (yMax - yMin) / n / 2
     t.Name = "PASS_" & CStr(n)
     srAll.Add t
