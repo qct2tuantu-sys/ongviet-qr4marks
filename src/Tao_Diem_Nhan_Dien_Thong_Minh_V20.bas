@@ -3275,12 +3275,12 @@ Public Sub QR4Marks_MultiMark_V20()
         m.Name = "MARK_MID_" & CStr(i) & "_B"
         srAll.Add m
         made = made + 2
-        ' so pass nam giua 2 cham
+        ' so pass nam GIUA 2 cham, sat cham ben TRAI (ben trong, khong thoi ra ngoai)
         Set t = lyr.CreateArtisticText((xMin + xMax) / 2, cy, CStr(i))
         t.Text.Story.Size = CSng(r * 2 * 2.835 * 1.1)
         t.Fill.UniformColor.RGBAssign 0, 0, 0
         t.Outline.SetNoOutline
-        t.CenterX = (xMin + xMax) / 2
+        t.CenterX = xMin + r * 6 + t.SizeWidth / 2
         t.CenterY = cy
         t.Name = "PASS_" & CStr(i)
         srAll.Add t
