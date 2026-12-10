@@ -4,9 +4,10 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool3"
+Private Const FORM_NAME_V20 As String = "frmOVTool4"
 Private Const FORM_NAME_OLD_V20 As String = "frmQR4MarksV20"
 Private Const FORM_NAME_OLD2_V20 As String = "frmQR4V20Bar"
+Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
 Private Const UI_H_BAR_V20 As Single = 144
 Private Const UI_H_FULL_V20 As Single = 664
@@ -129,7 +130,7 @@ Public Sub QR4Marks_SetupUI_V20()
 
     stage = "Dat Caption/kich thuoc form"
     comp.Properties("Caption") = QR4Marks_FormTitle_V20()
-    comp.Properties("Width") = 424
+    comp.Properties("Width") = 472
     comp.Properties("Height") = UI_H_FULL_V20
 
     stage = "Lay Designer"
@@ -144,6 +145,10 @@ Public Sub QR4Marks_SetupUI_V20()
     ctl.MaxLength = 4
     ctl.ControlTipText = "So ma vach 0001-9999"
     Set ctl = AddButtonV20(des, "cmdBCRandom", "Ngau nhien", 274, 9, 80, 23)
+    Set ctl = AddLabelV20(des, "lblPassN", "Pass:", 366, 13, 30, 18)
+    Set ctl = AddTextV20(des, "txtPassN", "10", 398, 10, 40, 21)
+    ctl.MaxLength = 3
+    ctl.ControlTipText = "So doan (pass) chia diem dinh vi doc 2 canh trai/phai"
 
     Set ctl = AddIconButtonV20(des, "cmdCreate", ChrW(&H2714) & vbCr & "TAO", 14, 42, "Tao theo cac muc da tick trong Cai dat (Enter)")
     ctl.Default = True
@@ -156,7 +161,9 @@ Public Sub QR4Marks_SetupUI_V20()
     ctl.Cancel = True
     Set ctl = AddIconButtonV20(des, "cmdStitch", ChrW(&H2506) & vbCr & "Duong may", 350, 42, "Doi vector dang chon thanh duong may net dut (net lien / ho theo mm)")
 
-    AddLineV20 des, "linBar", 14, 94, 340
+    Set ctl = AddIconButtonV20(des, "cmdPass", ChrW(&H22EE) & vbCr & "Chia pass", 398, 42, "Chia diem dinh vi: them cap cham + so pass doc 2 canh (chon ca cum co 4 mark)")
+
+    AddLineV20 des, "linBar", 14, 94, 424
 
     ' ===== QR =====
     stage = "Tao QR"
@@ -295,6 +302,11 @@ Public Sub QR4Marks_SetupUI_V20()
     formCode = formCode & "  QR4Marks_Stitch_V20 Me" & vbCrLf
     formCode = formCode & "End Sub" & vbCrLf
 
+    formCode = formCode & "Private Sub cmdPass_Click()" & vbCrLf
+    formCode = formCode & "  QR4Marks_SaveSettings_V20 Me" & vbCrLf
+    formCode = formCode & "  QR4Marks_MultiMark_V20" & vbCrLf
+    formCode = formCode & "End Sub" & vbCrLf
+
     formCode = formCode & "Private Sub cmdBCRandom_Click()" & vbCrLf
     formCode = formCode & "  Me.txtBCValue.Value = QR4Marks_RandomBarcode_V20()" & vbCrLf
     formCode = formCode & "  Me.txtCode.Value = QR4Marks_RandomCode_V20()" & vbCrLf
@@ -421,7 +433,7 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.Font.Name = "Segoe UI"
 
     For Each ctl In f.Controls
-        If InStr(" cmdCreate cmdQuickQR cmdQuickMark cmdQuickBC cmdExport cmdSettings cmdClose cmdStitch ", " " & ctl.Name & " ") = 0 Then
+        If InStr(" cmdCreate cmdQuickQR cmdQuickMark cmdQuickBC cmdExport cmdSettings cmdClose cmdStitch cmdPass ", " " & ctl.Name & " ") = 0 Then
             ctl.Font.Name = "Segoe UI"
         End If
     Next ctl
@@ -453,6 +465,7 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.chkNative.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", "True"))
     f.chkPltBC.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", "False"))
     f.chkNoArrow.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "NoArrow", "True"))
+    f.txtPassN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", "10")
     f.txtStDash.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StDash", "3")
     f.txtStGap.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StGap", "2")
     f.chkStKeep.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StKeep", "False"))
@@ -518,6 +531,7 @@ Public Sub QR4Marks_SaveSettings_V20(ByVal f As Object)
 
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "ChkBarcode", CStr(CBool(f.chkBarcode.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "BCValue", Trim$(CStr(f.txtBCValue.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", Trim$(CStr(f.txtPassN.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "BCAutoInc", CStr(CBool(f.chkBCAutoInc.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", CStr(CBool(f.chkNative.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", CStr(CBool(f.chkPltBC.Value))
@@ -2497,6 +2511,7 @@ Public Sub QR4Marks_RebuildUI_V20()
         If c.Type = 3 Then
             If StrComp(CStr(c.Name), FORM_NAME_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD2_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD3_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -2690,7 +2705,7 @@ Private Function QR4Marks_IconFolder_V20() As String
     If Right$(dst, 1) <> "\" Then dst = dst & "\"
 
     src = Environ$("USERPROFILE") & "\Downloads\OngViet_QR4Marks_Icons\"
-    names = Array("qr", "mark", "barcode", "plt", "create", "settings", "stitch")
+    names = Array("qr", "mark", "barcode", "plt", "create", "settings", "stitch", "pass")
 
     On Error Resume Next
     For i = LBound(names) To UBound(names)
@@ -2746,6 +2761,7 @@ Private Sub QR4Marks_FillBar_V20(ByVal cb As Object, ByRef okCount As Long, ByRe
     If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnBarcode_V20", "Ma vach", "Chi tao ma vach may cat decal (SWPBarCode)", "barcode", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
     If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnExport_V20", "PLT", "Xuat PLT (ten file = ma QR)", "plt", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
     If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnStitch_V20", "Duong may", "Doi vector thanh duong may net dut", "stitch", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
+    If QR4Marks_AddButton_V20(cb, "QR4Marks_BtnMultiMark_V20", "Chia pass", "Chia diem dinh vi (so pass doc 2 canh)", "pass", iconDir) Then okCount = okCount + 1 Else failCount = failCount + 1
 End Sub
 
 
@@ -3194,8 +3210,14 @@ Public Sub QR4Marks_MultiMark_V20()
         Exit Sub
     End If
 
-    txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
-                   GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+    txt = ""
+    On Error Resume Next
+    txt = Trim$(CStr(QR4Marks_GetForm_V20().txtPassN.Value))
+    On Error GoTo EH
+    If Len(txt) = 0 Then
+        txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
+                       GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+    End If
     If Len(txt) = 0 Then Exit Sub
     n = CLng(Val(txt))
     If n < 2 Or n > 200 Then
