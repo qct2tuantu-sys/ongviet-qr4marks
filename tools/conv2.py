@@ -72,7 +72,7 @@ def build(P,n,bc=0):
         a=bb(P[i][1]);ox0=min(ox0,a[0]);ox1=max(ox1,a[1]);oy0=min(oy0,a[2]);oy1=max(oy1,a[3])
     ox0=min(ox0,fx0);ox1=max(ox1,fx1);oy0=min(oy0,fy0);oy1=max(oy1,fy1)
     return dict(P=P,cont=cont,arrow=arrow,mc=mc,frame=(fx0,fx1,fy0,fy1),outer=(ox0,ox1,oy0,oy1))
-def plt(B,n,bc=0):
+def plt(B,n,bc=0,copies=1,gap_mm=0):
     P=B['P'];ox0,ox1,oy0,oy1=B['outer'];fx0,fx1,fy0,fy1=B['frame']
     hH=ox1-ox0;ll=oy1-oy0
     base=ll//n;rem=ll-base*n
@@ -90,7 +90,11 @@ def plt(B,n,bc=0):
             r=clip(g,bnd[k],bnd[k+1])
             if r: strip=(strip+" " if strip else "")+r
         out+=("U0,0 I%d,%d GF0,0; GB%04d; GP; U0,0 D0,0,0,40 U "%(widths[k],hH,bc)) if k==0 else ("U0,0 I%d,%d GQ;GP; "%(widths[k],hH))
-        out+=strip+" U%d,0 GE; @ GR%d;"%(widths[0],widths[0])
+        if k==n-1 and copies>=2:
+            cg=widths[0]+int(gap_mm*40)
+            out+=strip+" U%d,0 GE;U%d,0 @ GR%d;GC%d,0;"%(widths[0],cg,cg,copies)
+        else:
+            out+=strip+" U%d,0 GE; @ GR%d;"%(widths[0],widths[0])
     return out+"VM0;"
 if __name__=='__main__':
     P=parse_raw('/mnt/user-data/uploads/60aa3d4e-file_tho.plt')

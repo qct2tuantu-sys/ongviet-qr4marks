@@ -37,14 +37,16 @@ CHIA PASS THEO SO LUONG HOAC THEO MM (V20.7)
     - Chia theo mm: nhap so mm moi pass (doan cuoi = phan con lai).
   Bang Cai dat co thanh keo doc de xem het.
 
-PLT BANG TAI KHI CHIA PASS (V20.8)
+PLT BANG TAI KHI CHIA PASS (V20.8b) + NHAN BAN (V20.9)
   Khi vung chon co diem chia pass (da bam "Chia pass") va tick "PLT may cat decal":
     - File .plt xuat ra dang BANG TAI: chia chieu dai thanh N dai noi tiep (N = so pass),
-      dung dinh dang file mau test_ban_tai.plt (da doi chieu tung byte voi file mau).
-    - penfile.txt sinh cung thu muc theo dung cau truc file mau (khung ngoai, net cat, khung trong,
-      mui ten, tam cac diem tron).
-    - Khung trong = bao cua net cat + cac mark/diem chia pass; khung ngoai = khung trong cong le 12 mm.
+      dung dinh dang file mau test_ban_tai.plt (da doi chieu tung byte voi file mau tu file tho Corel).
+    - Khung trong = hinh chu nhat nam trong cac mark; khung ngoai = hinh chu nhat qua tam cac mark.
+      So pass (chu so) khong dua vao PLT. penfile.txt sinh cung thu muc theo dung file mau.
     - Khong co diem chia pass: xuat PLT 1 trang nhu cu.
+  NHAN BAN (muc XUAT PLT, o "Nhan ban"): tick, nhap so ban va khoang cach (mm).
+    - Ap dung khi xuat bang tai (chia pass). File them khoang cach o dai cuoi va lenh so ban
+      (da doi chieu tung byte voi file mau nhan_ban.plt: 5 ban, cach 10 mm). penfile.txt khong doi.
 
 LUU Y
   - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.

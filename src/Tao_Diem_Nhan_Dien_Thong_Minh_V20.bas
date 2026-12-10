@@ -4,8 +4,9 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool11"
+Private Const FORM_NAME_V20 As String = "frmOVTool12"
 Private Const FORM_NAME_OLD10_V20 As String = "frmOVTool10"
+Private Const FORM_NAME_OLD11_V20 As String = "frmOVTool11"
 Private Const FORM_NAME_OLD9_V20 As String = "frmOVTool9"
 Private Const FORM_NAME_OLD4_V20 As String = "frmOVTool4"
 Private Const FORM_NAME_OLD5_V20 As String = "frmOVTool5"
@@ -18,7 +19,7 @@ Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
 Private Const UI_H_BAR_V20 As Single = 144
 Private Const UI_H_FULL_V20 As Single = 640
-Private Const UI_SCROLL_V20 As Single = 768
+Private Const UI_SCROLL_V20 As Single = 792
 Private Const SETTINGS_APP_V20 As String = "OngVietCorel"
 Private Const SETTINGS_SECTION_V20 As String = "QR4MarksV11"
 
@@ -57,7 +58,7 @@ Private Const BC_MIN_LEN_V20 As Double = 128
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Tieu de form la ANSI nen KHONG dung ky tu co dau (se hien dau ?).
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.8 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.9 - Hotline: 039 2828 211"
 End Function
 
 
@@ -259,31 +260,39 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddCheckV20(des, "chkPltBC", "Ghi so ma vach", 220, 544, 134, 18, False)
     Set ctl = AddCheckV20(des, "chkNoArrow", "Bo mui ten dinh vi (may khong cat)", 14, 566, 240, 18, True)
 
+    Set ctl = AddCheckV20(des, "chkCopies", "Nhan ban:", 14, 590, 76, 18, False)
+    ctl.ControlTipText = "Nhan ban job khi cat (chi ap dung khi chia pass / bang tai)"
+    Set ctl = AddTextV20(des, "txtCopyN", "2", 92, 587, 34, 21)
+    ctl.MaxLength = 3
+    Set ctl = AddLabelV20(des, "lblCopyN", "ban, cach", 130, 590, 54, 18)
+    Set ctl = AddTextV20(des, "txtCopyGap", "10", 188, 587, 34, 21)
+    Set ctl = AddLabelV20(des, "lblCopyGap", "mm (khi chia pass)", 226, 590, 120, 18)
+
     ' ===== DUONG MAY NET DUT =====
     stage = "Tao DUONG MAY"
-    Set ctl = AddTitleV20(des, "lblStTitle", "DUONG MAY NET DUT (chon vector -> bam nut Duong may)", 14, 592, 340, 16)
-    AddLineV20 des, "linSt", 14, 610, 340
-    Set ctl = AddLabelV20(des, "lblStDash", "Net lien:", 14, 621, 50, 18)
-    Set ctl = AddTextV20(des, "txtStDash", "3", 66, 618, 34, 21)
-    Set ctl = AddLabelV20(des, "lblStDashMM", "mm", 103, 621, 22, 18)
-    Set ctl = AddLabelV20(des, "lblStGap", "Net dut (ho):", 136, 621, 70, 18)
-    Set ctl = AddTextV20(des, "txtStGap", "2", 208, 618, 34, 21)
-    Set ctl = AddLabelV20(des, "lblStGapMM", "mm", 245, 621, 22, 18)
-    Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 644, 120, 18, False)
-    Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 644, 190, 18, True)
+    Set ctl = AddTitleV20(des, "lblStTitle", "DUONG MAY NET DUT (chon vector -> bam nut Duong may)", 14, 616, 340, 16)
+    AddLineV20 des, "linSt", 14, 634, 340
+    Set ctl = AddLabelV20(des, "lblStDash", "Net lien:", 14, 645, 50, 18)
+    Set ctl = AddTextV20(des, "txtStDash", "3", 66, 642, 34, 21)
+    Set ctl = AddLabelV20(des, "lblStDashMM", "mm", 103, 645, 22, 18)
+    Set ctl = AddLabelV20(des, "lblStGap", "Net dut (ho):", 136, 645, 70, 18)
+    Set ctl = AddTextV20(des, "txtStGap", "2", 208, 642, 34, 21)
+    Set ctl = AddLabelV20(des, "lblStGapMM", "mm", 245, 645, 22, 18)
+    Set ctl = AddCheckV20(des, "chkStKeep", "Giu duong goc", 14, 668, 120, 18, False)
+    Set ctl = AddCheckV20(des, "chkStEven", "Chia deu (khong cut net cuoi)", 140, 668, 190, 18, True)
 
     ' ===== CHIA PASS =====
     stage = "Tao CHIA PASS"
-    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 674, 340, 16)
-    AddLineV20 des, "linPass", 14, 692, 340
-    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 702, 108, 18, True)
+    Set ctl = AddTitleV20(des, "lblPassTitle", "CHIA PASS (diem dinh vi) - chon cach chia", 14, 698, 340, 16)
+    AddLineV20 des, "linPass", 14, 716, 340
+    Set ctl = AddOptionV20(des, "optPassCnt", "Chia theo so luong:", 14, 726, 108, 18, True)
     ctl.GroupName = "grpPassMode"
-    Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 699, 40, 21)
-    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 702, 190, 18)
-    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 726, 90, 18, False)
+    Set ctl = AddTextV20(des, "txtPassCnt", "10", 126, 723, 40, 21)
+    Set ctl = AddLabelV20(des, "lblPassCntu", "pass (cung o Pass tren cung)", 170, 726, 190, 18)
+    Set ctl = AddOptionV20(des, "optPassMM", "Chia theo mm:", 14, 750, 90, 18, False)
     ctl.GroupName = "grpPassMode"
-    Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 723, 50, 21)
-    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 726, 200, 18)
+    Set ctl = AddTextV20(des, "txtPassMM", "1000", 108, 747, 50, 21)
+    Set ctl = AddLabelV20(des, "lblPassMMu", "mm / pass (doan cuoi = phan con lai)", 162, 750, 200, 18)
 
     ' ===== CODE FORM =====
     stage = "Tao code UserForm"
@@ -495,6 +504,9 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.chkNative.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", "True"))
     f.chkPltBC.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", "False"))
     f.chkNoArrow.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "NoArrow", "True"))
+    f.chkCopies.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyOn", "False"))
+    f.txtCopyN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyN", "2")
+    f.txtCopyGap.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyGap", "10")
     f.txtPassN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", "10")
     f.txtPassMM.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", "1000")
     If UCase$(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", "N")) = "M" Then
@@ -567,6 +579,9 @@ Public Sub QR4Marks_SaveSettings_V20(ByVal f As Object)
 
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "ChkBarcode", CStr(CBool(f.chkBarcode.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "BCValue", Trim$(CStr(f.txtBCValue.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyOn", CStr(CBool(f.chkCopies.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyN", Trim$(CStr(f.txtCopyN.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyGap", Trim$(CStr(f.txtCopyGap.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassN", Trim$(CStr(f.txtPassN.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMM", Trim$(CStr(f.txtPassMM.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PassMode", IIf(CBool(f.optPassMM.Value), "M", "N")
@@ -866,7 +881,16 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
 
     If nConv >= 2 Then
         ' V20.8: chia pass -> PLT bang tai (noi tiep cac dai) + penfile.txt
-        QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv
+        Dim copyN As Long, copyGap As Double
+        copyN = 1: copyGap = 0
+        If CBool(f.chkCopies.Value) Then
+            copyN = CLng(Val(Replace(CStr(f.txtCopyN.Value), ",", ".")))
+            copyGap = Val(Replace(CStr(f.txtCopyGap.Value), ",", "."))
+            If copyN < 1 Then copyN = 1
+            If copyN > 999 Then copyN = 999
+            If copyGap < 0 Then copyGap = 0
+        End If
+        QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv, copyN, copyGap
     Else
         If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
         If nativeMode Then
@@ -2572,6 +2596,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD8_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD9_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD10_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD11_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1
@@ -3652,7 +3677,8 @@ Private Sub QR4Marks_ConvClip_V20(gx() As Long, gy() As Long, ByVal i0 As Long, 
 End Sub
 
 Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath As String, ByVal folderPath As String, _
-                                        ByVal bc As Long, ByVal skipArrow As Boolean, ByVal nStrips As Long)
+                                        ByVal bc As Long, ByVal skipArrow As Boolean, ByVal nStrips As Long, _
+                                        Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0)
     Const MARGIN As Long = 480
 
     Dim ff As Integer
@@ -3944,6 +3970,7 @@ Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath A
     End If
 
     ' ---- ghep tung dai ----
+    Dim cgW As Long
     out = ""
     For k = 0 To nStrips - 1
         strip = ""
@@ -3958,7 +3985,13 @@ Private Sub QR4Marks_ExportConveyor_V20(ByVal rawPath As String, ByVal pltPath A
         Else
             out = out & "U0,0 I" & CStr(widths(k)) & "," & CStr(hH) & " GQ;GP; "
         End If
-        out = out & strip & " U" & CStr(widths(0)) & ",0 GE; @ GR" & CStr(widths(0)) & ";"
+        If k = nStrips - 1 And copyN >= 2 Then
+            ' Nhan ban: dai cuoi them khoang cach (mm*40) + lenh GC<so ban>,0
+            cgW = widths(0) + CLng(copyGapMM * 40#)
+            out = out & strip & " U" & CStr(widths(0)) & ",0 GE;U" & CStr(cgW) & ",0 @ GR" & CStr(cgW) & ";GC" & CStr(copyN) & ",0;"
+        Else
+            out = out & strip & " U" & CStr(widths(0)) & ",0 GE; @ GR" & CStr(widths(0)) & ";"
+        End If
     Next k
     out = out & "VM0;"
 
@@ -4002,12 +4035,13 @@ EH:
 End Sub
 
 ' Kiem thu / dung lai: doi 1 file PLT tho cua Corel thanh PLT bang tai + penfile.txt (khong xoa file tho).
-Public Sub QR4Marks_ConveyorFromFile_V20(ByVal rawFile As String, ByVal outPlt As String, ByVal folderPath As String, ByVal nStrips As Long)
+Public Sub QR4Marks_ConveyorFromFile_V20(ByVal rawFile As String, ByVal outPlt As String, ByVal folderPath As String, ByVal nStrips As Long, _
+                                                  Optional ByVal copyN As Long = 1, Optional ByVal copyGapMM As Double = 0)
     Dim tmp As String
     tmp = Environ$("TEMP") & "\ovqr_conv_tmp.plt"
     FileCopy rawFile, tmp
     If Right$(folderPath, 1) <> "\" Then folderPath = folderPath & "\"
-    QR4Marks_ExportConveyor_V20 tmp, outPlt, folderPath, 0, False, nStrips
+    QR4Marks_ExportConveyor_V20 tmp, outPlt, folderPath, 0, False, nStrips, copyN, copyGapMM
 End Sub
 
 Private Function QR4Marks_PenPoly_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long) As String
