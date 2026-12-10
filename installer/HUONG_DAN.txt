@@ -22,6 +22,14 @@ BUOC 3 - Thanh cong cu co icon (tuy chon)
   Lam nhu buoc 2 nhung go:  Module1.QR4Marks_AddToolbar_V20
   Keo thanh "OngViet QR4Marks" len thanh thuoc tinh neu muon.
 
+CHIA NHIEU DIEM DINH VI (MOI)
+  1. Tao 4 mark nhu binh thuong (nut Mark).
+  2. Chon ca cum (Ctrl+A), Tools > Scripts > Run Script, Macros in: OngVietQR4Marks,
+     go ten:  Module1.QR4Marks_MultiMark_V20   roi Run.
+  3. Nhap so doan (pass), vd 10: macro them diem tron o 2 canh dai tai moi moc chia.
+  4. Giu nguyen vung chon, bam PLT: ngoai file .plt se sinh them penfile.txt cung thu muc
+     (2 khung HPGL + toa do tam cac diem dinh vi). Chay lai se thay the diem cu.
+
 LUU Y
   - Thong so (kich thuoc QR, mm net dut...) luu rieng theo tung may.
   - Muon xuat PLT dung dinh dang may cat: tick "PLT may cat decal (SignWorkPro)".

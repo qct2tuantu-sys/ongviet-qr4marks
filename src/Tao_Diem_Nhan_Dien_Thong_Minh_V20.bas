@@ -636,6 +636,7 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     Dim bcOldVisible() As Boolean
     Dim bcHidden As Boolean
     Dim bi As Long
+    Dim midOn As Boolean
 
     On Error GoTo EH
 
@@ -653,6 +654,7 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
 
     Set doc = ActiveDocument
     Set sel = ActiveSelectionRange
+    midOn = QR4Marks_HasMidMarks_V20(sel)
 
     ' ========================================================
     ' TIM QR CHI TRONG VUNG CHON
@@ -798,6 +800,8 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     Set ef = doc.ExportEx(rawPath, cdrPLT, cdrSelection)
     ef.Finish
 
+    If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
+
     If nativeMode Then
         QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value)
     End If
@@ -822,10 +826,12 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     End If
 
     If qrShape Is Nothing Then
+        If midOn Then bcNote = bcNote & vbCrLf & "Da sinh penfile.txt cung thu muc."
         MsgBox "Da xuat PLT:" & vbCrLf & pltPath & vbCrLf & vbCrLf & _
                "Vung chon khong co QR, ten file lay tu o Ma / ngay gio." & bcNote, _
                vbInformation, "XUAT PLT"
     Else
+        If midOn Then bcNote = bcNote & vbCrLf & "Da sinh penfile.txt cung thu muc."
         MsgBox "Da xuat PLT:" & vbCrLf & pltPath & vbCrLf & vbCrLf & _
                "Ten file lay tu QR trong VUNG CHON: " & qrText & vbCrLf & _
                "QR KHONG duoc xuat kem PLT." & bcNote, _
@@ -3107,3 +3113,297 @@ EH:
     If Not doc Is Nothing Then doc.Unit = oldUnit
     MsgBox msg, vbCritical, "DUONG MAY NET DUT"
 End Sub
+
+
+' ============================================================
+' CHIA NHIEU DIEM DINH VI + PENFILE.TXT
+' - QR4Marks_MultiMark_V20: them diem tron dinh vi trung gian doc 2 canh dai
+'   (chia N doan / pass), dua tren cac MARK_TL/TR/BL/BR trong vung chon.
+' - QR4Marks_WritePenFile_V20: khi xuat PLT neu vung chon co diem trung gian
+'   thi sinh them penfile.txt (2 khung HPGL + toa do cac diem dinh vi).
+' ============================================================
+Private Sub QR4Marks_MMCollect_V20(ByVal shp As Shape, ByVal corner As Collection, ByVal mid As Collection)
+    Dim s As Shape
+    Dim nm As String
+
+    nm = UCase$(shp.Name)
+    If Left$(nm, 9) = "MARK_MID_" Then
+        mid.Add shp
+        Exit Sub
+    End If
+    If Len(nm) = 7 And Left$(nm, 5) = "MARK_" Then
+        corner.Add shp
+        Exit Sub
+    End If
+    If shp.Type = cdrGroupShape Then
+        For Each s In shp.Shapes
+            QR4Marks_MMCollect_V20 s, corner, mid
+        Next s
+    End If
+End Sub
+
+Public Function QR4Marks_HasMidMarks_V20(ByVal sel As ShapeRange) As Boolean
+    Dim corner As New Collection
+    Dim mid As New Collection
+    Dim s As Shape
+
+    For Each s In sel
+        QR4Marks_MMCollect_V20 s, corner, mid
+    Next s
+    QR4Marks_HasMidMarks_V20 = (mid.Count > 0)
+End Function
+
+Public Sub QR4Marks_MultiMark_V20()
+    Dim doc As Document
+    Dim oldUnit As cdrUnit
+    Dim sel As ShapeRange
+    Dim srAll As ShapeRange
+    Dim corner As New Collection
+    Dim mid As New Collection
+    Dim s As Shape
+    Dim lyr As Layer
+    Dim cmdOpen As Boolean
+    Dim txt As String
+    Dim n As Long, i As Long
+    Dim xMin As Double, xMax As Double, yMin As Double, yMax As Double
+    Dim cx As Double, cy As Double, r As Double
+    Dim alongY As Boolean
+    Dim t As Double
+    Dim m As Shape
+    Dim made As Long
+
+    On Error GoTo EH
+
+    If Documents.Count = 0 Then Exit Sub
+    Set doc = ActiveDocument
+    If ActiveSelectionRange.Count = 0 Then
+        MsgBox "Hay chon cum cong viec (co san 4 mark) de chia diem dinh vi.", vbExclamation, "CHIA DIEM DINH VI"
+        Exit Sub
+    End If
+    Set sel = ActiveSelectionRange
+    Set srAll = New ShapeRange
+    For Each s In sel
+        srAll.Add s
+        QR4Marks_MMCollect_V20 s, corner, mid
+    Next s
+
+    If corner.Count < 3 Then
+        MsgBox "Vung chon can co it nhat 3 mark goc (MARK_TL/TR/BL/BR)." & vbCrLf & _
+               "Hay bam nut Mark truoc, roi chon ca cum va chia diem.", vbExclamation, "CHIA DIEM DINH VI"
+        Exit Sub
+    End If
+
+    txt = InputBox("So doan (pass) chia doc canh dai (2-200):", "CHIA DIEM DINH VI", _
+                   GetSetting("OngVietCorel", "MultiMark", "Pass", "10"))
+    If Len(txt) = 0 Then Exit Sub
+    n = CLng(Val(txt))
+    If n < 2 Or n > 200 Then
+        MsgBox "So doan phai tu 2 den 200.", vbExclamation, "CHIA DIEM DINH VI"
+        Exit Sub
+    End If
+    SaveSetting "OngVietCorel", "MultiMark", "Pass", CStr(n)
+
+    oldUnit = doc.Unit
+    doc.Unit = cdrMillimeter
+    doc.BeginCommandGroup "Chia diem dinh vi"
+    cmdOpen = True
+
+    ' xoa diem trung gian cu (chay lai thi thay the)
+    For i = mid.Count To 1 Step -1
+        mid.Item(i).Delete
+    Next i
+
+    For i = 1 To corner.Count
+        Set s = corner.Item(i)
+        cx = s.CenterX: cy = s.CenterY
+        If i = 1 Then
+            xMin = cx: xMax = cx: yMin = cy: yMax = cy
+            r = s.SizeWidth / 2
+            Set lyr = s.Layer
+        Else
+            If cx < xMin Then xMin = cx
+            If cx > xMax Then xMax = cx
+            If cy < yMin Then yMin = cy
+            If cy > yMax Then yMax = cy
+        End If
+    Next i
+
+    alongY = ((yMax - yMin) >= (xMax - xMin))
+
+    For i = 1 To n - 1
+        If alongY Then
+            cy = yMax - (yMax - yMin) * i / n
+            Set m = lyr.CreateEllipse2(xMin, cy, r)
+        Else
+            cx = xMin + (xMax - xMin) * i / n
+            Set m = lyr.CreateEllipse2(cx, yMax, r)
+        End If
+        m.Fill.UniformColor.RGBAssign 0, 0, 0
+        m.Outline.SetNoOutline
+        m.Name = "MARK_MID_" & CStr(i) & "_A"
+        srAll.Add m
+        If alongY Then
+            Set m = lyr.CreateEllipse2(xMax, cy, r)
+        Else
+            Set m = lyr.CreateEllipse2(cx, yMin, r)
+        End If
+        m.Fill.UniformColor.RGBAssign 0, 0, 0
+        m.Outline.SetNoOutline
+        m.Name = "MARK_MID_" & CStr(i) & "_B"
+        srAll.Add m
+        made = made + 2
+    Next i
+
+    doc.EndCommandGroup
+    cmdOpen = False
+    doc.Unit = oldUnit
+
+    doc.ClearSelection
+    srAll.CreateSelection
+    ActiveWindow.Refresh
+    MsgBox "Da them " & CStr(made) & " diem dinh vi trung gian (" & CStr(n) & " doan)." & vbCrLf & _
+           "Khi xuat PLT se sinh them penfile.txt.", vbInformation, "CHIA DIEM DINH VI"
+    Exit Sub
+
+EH:
+    Dim msg As String
+    msg = "Loi " & Err.Number & ": " & Err.Description
+    On Error Resume Next
+    If cmdOpen Then doc.EndCommandGroup
+    If Not doc Is Nothing Then doc.Unit = oldUnit
+    MsgBox msg, vbCritical, "CHIA DIEM DINH VI"
+End Sub
+
+Public Sub QR4Marks_BtnMultiMark_V20()
+    QR4Marks_MultiMark_V20
+End Sub
+
+' Doc HPGL tho do Corel xuat, ghi penfile.txt vao folderPath.
+Public Sub QR4Marks_WritePenFile_V20(ByVal rawPath As String, ByVal folderPath As String)
+    Dim ff As Integer
+    Dim txt As String
+    Dim cmds() As String
+    Dim i As Long, j As Long, k As Long, nv As Long
+    Dim c As String, rest As String
+    Dim tk() As String
+    Dim v() As Long
+    Dim pen As Long
+    Dim haveCut As Boolean
+    Dim x0 As Long, x1 As Long, y0 As Long, y1 As Long
+    Dim sx0 As Long, sx1 As Long, sy0 As Long, sy1 As Long, sn As Long
+    Dim inSub As Boolean, subPen As Long
+    Dim mx() As Long, my() As Long, nm As Long
+    Dim px As Long, py As Long
+    Dim out As String
+    Dim ob As String
+
+    ff = FreeFile
+    Open rawPath For Binary Access Read As #ff
+    txt = Space$(LOF(ff))
+    Get #ff, , txt
+    Close #ff
+
+    txt = Replace(Replace(txt, vbCr, ""), vbLf, "")
+    cmds = Split(txt, ";")
+    ReDim mx(0 To 255): ReDim my(0 To 255)
+    pen = 1: nm = 0: inSub = False
+
+    For i = LBound(cmds) To UBound(cmds) + 1
+        If i > UBound(cmds) Then
+            c = "PU"
+            rest = ""
+        Else
+            c = UCase$(Left$(Trim$(cmds(i)), 2))
+            rest = Trim$(Mid$(Trim$(cmds(i)), 3))
+        End If
+        If c = "SP" Then
+            pen = CLng(Val(rest))
+        End If
+        If c = "PU" Or c = "PD" Or c = "SP" Then
+            If c = "PU" Or c = "SP" Then
+                ' ket thuc duong hien tai: neu la mark tron (SP8, >=12 diem, vuong) thi ghi tam
+                If inSub And subPen = 8 And sn >= 12 Then
+                    If Abs((sx1 - sx0) - (sy1 - sy0)) <= 2 Then
+                        If nm > UBound(mx) Then
+                            ReDim Preserve mx(0 To nm * 2): ReDim Preserve my(0 To nm * 2)
+                        End If
+                        mx(nm) = (sx0 + sx1) \ 2: my(nm) = (sy0 + sy1) \ 2
+                        nm = nm + 1
+                    End If
+                End If
+                inSub = False
+            End If
+            If c <> "SP" And Len(rest) > 0 Then
+                tk = Split(Replace(rest, ",", " "), " ")
+                nv = 0
+                ReDim v(0 To UBound(tk) + 1)
+                For j = 0 To UBound(tk)
+                    If Len(tk(j)) > 0 Then
+                        v(nv) = CLng(Val(tk(j)))
+                        nv = nv + 1
+                    End If
+                Next j
+                For k = 0 To nv - 2 Step 2
+                    px = v(k): py = v(k + 1)
+                    If c = "PU" Then
+                        inSub = True: subPen = pen: sn = 0
+                        sx0 = px: sx1 = px: sy0 = py: sy1 = py
+                    End If
+                    If inSub Then
+                        sn = sn + 1
+                        If px < sx0 Then sx0 = px
+                        If px > sx1 Then sx1 = px
+                        If py < sy0 Then sy0 = py
+                        If py > sy1 Then sy1 = py
+                    End If
+                    If pen <> 8 Then
+                        If Not haveCut Then
+                            x0 = px: x1 = px: y0 = py: y1 = py
+                            haveCut = True
+                        Else
+                            If px < x0 Then x0 = px
+                            If px > x1 Then x1 = px
+                            If py < y0 Then y0 = py
+                            If py > y1 Then y1 = py
+                        End If
+                    End If
+                Next k
+            End If
+        End If
+    Next i
+
+    If Not haveCut Then Exit Sub
+
+    out = "SP3;" & vbCrLf & "IN;" & vbCrLf
+    For k = 1 To 8
+        out = out & "VS32," & CStr(k) & ";" & vbCrLf
+    Next k
+    out = out & "WU0;" & vbCrLf
+    For k = 1 To 8
+        out = out & "PW0.350," & CStr(k) & ";" & vbCrLf
+    Next k
+    out = out & "LT;" & vbCrLf
+    out = out & QR4Marks_PenRect_V20(x0 - 480, y0 - 480, x1 + 480, y1 + 480)
+    out = out & "SP1;" & vbCrLf & "LT;" & vbCrLf
+    out = out & QR4Marks_PenRect_V20(x0, y0, x1, y1)
+    If nm > 0 Then
+        out = out & "SP8;" & vbCrLf & "LT;" & vbCrLf
+        For k = 0 To nm - 1
+            out = out & "PU" & CStr(mx(k)) & " " & CStr(my(k)) & ";" & vbCrLf
+            out = out & "PD" & CStr(mx(k)) & " " & CStr(my(k)) & ";" & vbCrLf
+        Next k
+    End If
+
+    ff = FreeFile
+    Open folderPath & "penfile.txt" For Output As #ff
+    Print #ff, out;
+    Close #ff
+End Sub
+
+Private Function QR4Marks_PenRect_V20(ByVal xa As Long, ByVal ya As Long, ByVal xb As Long, ByVal yb As Long) As String
+    QR4Marks_PenRect_V20 = "PU" & CStr(xa) & " " & CStr(ya) & ";" & vbCrLf & _
+                           "PD" & CStr(xb) & " " & CStr(ya) & ";" & vbCrLf & _
+                           "PD" & CStr(xb) & " " & CStr(yb) & ";" & vbCrLf & _
+                           "PD" & CStr(xa) & " " & CStr(yb) & ";" & vbCrLf & _
+                           "PD" & CStr(xa) & " " & CStr(ya) & ";" & vbCrLf
+End Function
