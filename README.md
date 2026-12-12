@@ -41,3 +41,9 @@ Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;
 ## V20.18 - Vien anh: doan thang khong con bi cong
 - Lam min giu gia tri o mep anh (duong thang cham mep khong bi co vao).
 - Doan nao cac diem day nam sat day cung (<= 1.2 px) thi giu THANG (tay nam Bezier nam tren day cung), khong bi phong thanh cung.
+
+## V20.19 - Vien anh: doc kenh trong suot (alpha) cho sticker / PNG nen trong suot
+- Xuat vung chon 2 lan (nen den va nen trang, hinh chu nhat tam phia sau) -> suy ra alpha -> mat na chinh xac theo vien trang cua sticker. Anh khong trong suot thi giu cach cu.
+- Anh trong suot: khong "dong ke ho", lam min nhe hon -> cac sticker sat nhau khong bi dinh thanh khoi.
+- Do phan giai xem truoc 600 px, ap dung 1400 px (truoc: 400 / 900).
+- Da thu: to sticker 10 hinh -> vien bam sat tung hinh nhu Dau Trau.

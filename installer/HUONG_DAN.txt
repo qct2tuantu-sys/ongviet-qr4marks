@@ -109,3 +109,5 @@ V20.17 - VIEN ANH THONG MINH
   Thanh Tolerance keo la xem truoc doi ngay; tich "Xem den trang (Mask)" de xem mask.
 
 V20.18 - VIEN ANH: doan chan/doan thang giu thang, khong con phong cong.
+
+V20.19 - VIEN ANH: anh nen trong suot (sticker/PNG) bam sat tung hinh, doc kenh alpha.
