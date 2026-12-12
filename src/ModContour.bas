@@ -12,7 +12,7 @@ Option Explicit
 Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
 Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 
-Private Const CT_FORM As String = "frmOVContour3"
+Private Const CT_FORM As String = "frmOVContour4"
 Private Const CT_REF As Long = 400
 Private Const CT_PREV_SIDE As Long = 400
 Private Const CT_FINAL_SIDE As Long = 900
@@ -440,6 +440,7 @@ Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize
     Dim gx As Long
     Dim gy As Long
     Dim rc As Long
+    Dim tolD As Long
 
     g_StepTxt = "tach nen"
     OVC_EstimateBg bgMode
@@ -465,8 +466,11 @@ Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize
     ' B2: anh -> den trang tu dong: "muc" = khac nen > t1 HOAC la canh (Sobel cua D) > t2.
     '     Canh giup bat vien xam nhat cua vat the trang tren nen trang (vd gau truc trang).
     g_StepTxt = "den trang"
-    t1 = 4# + tol * 0.25
-    t2 = 16# + tol * 0.15
+    ' Thanh Tolerance giong Dau Trau: CAO = nhay hon (lay ca vung xam nhat) -> do khac toi thieu = 255 - tol
+    tolD = 255 - tol
+    If tolD < 0 Then tolD = 0
+    t1 = 4# + tolD * 0.25
+    t2 = 16# + tolD * 0.15
     For y = 0 To g_H - 1
         For x = 0 To g_W - 1
             i = y * g_W + x
@@ -1345,7 +1349,7 @@ Public Sub OVC_SetupUI()
     Set ctl = OVC_AddLbl(des, "lblTol", VN("Ng\u01b0\u1ee1ng t\u00e1ch n\u1ec1n (Tolerance)"), 424, 40, 200, 14)
     Set ctl = OVC_AddLbl(des, "lblTolV", "40", 640, 40, 46, 14)
     ctl.TextAlign = 3
-    Set ctl = OVC_AddSb(des, "sbTol", 54, 0, 255, 40)
+    Set ctl = OVC_AddSb(des, "sbTol", 54, 0, 255, 215)
 
     Set ctl = OVC_AddLbl(des, "lblSm", VN("L\u00e0m m\u1ecbn (Smoothing)"), 424, 76, 200, 14)
     Set ctl = OVC_AddLbl(des, "lblSmV", "50", 640, 76, 46, 14)
@@ -1458,7 +1462,7 @@ Public Sub OVC_InitForm(ByVal f As Object)
     If Err.Number <> 0 Then bad = bad & "combo:" & Err.Description & ";": Err.Clear
     f.sbOp.Value = OVC_GetI("Opacity", 150)
     If Err.Number <> 0 Then bad = bad & "sbOp:" & Err.Description & ";": Err.Clear
-    f.sbTol.Value = OVC_GetI("Tol", 40)
+    f.sbTol.Value = OVC_GetI("TolBW", 215)
     If Err.Number <> 0 Then bad = bad & "sbTol:" & Err.Description & ";": Err.Clear
     f.sbSm.Value = OVC_GetI("Smooth", 50)
     If Err.Number <> 0 Then bad = bad & "sbSm:" & Err.Description & ";": Err.Clear
@@ -1496,7 +1500,7 @@ End Sub
 
 Private Sub OVC_SaveSettings(ByVal f As Object)
     SaveSetting "OngVietCorel", "Contour", "Opacity", CStr(f.sbOp.Value)
-    SaveSetting "OngVietCorel", "Contour", "Tol", CStr(f.sbTol.Value)
+    SaveSetting "OngVietCorel", "Contour", "TolBW", CStr(f.sbTol.Value)
     SaveSetting "OngVietCorel", "Contour", "Smooth", CStr(f.sbSm.Value)
     SaveSetting "OngVietCorel", "Contour", "MinSize", CStr(f.sbMin.Value)
     SaveSetting "OngVietCorel", "Contour", "Detail", CStr(f.sbDet.Value)
@@ -1558,9 +1562,9 @@ Public Sub OVC_Show()
     g_IsVec = OVC_SelIsVector(doc.SelectionRange)
     On Error Resume Next
     If g_IsVec Then
-        f.Caption = VN("T\u1ea1o vi\u1ec1n - VECTOR (contour tr\u1ef1c ti\u1ebfp)")
+        f.Caption = "Tao vien - VECTOR (contour truc tiep)"
     Else
-        f.Caption = VN("T\u1ea1o vi\u1ec1n - \u1ea2NH (t\u1ef1 chuy\u1ec3n \u0111en tr\u1eafng)")
+        f.Caption = "Tao vien - ANH (tu chuyen den trang)"
     End If
     On Error GoTo EH
     g_StepTxt = "capture"
