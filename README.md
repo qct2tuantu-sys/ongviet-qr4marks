@@ -28,3 +28,5 @@ Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;
 - `QR4Marks_FixIcons_V20`: nhan dien nut theo ten macro/tooltip tren MOI thanh cong cu + Property bar, dat lai caption, tooltip, icon.
 - Chay tu dong khi Corel khoi dong (`ThisMacroStorage.GlobalMacroStorage_Start`) va moi lan mo bang QR4Marks. Chay tay: `Module1.QR4Marks_FixIcons_V20`.
 - Form doi ten `frmOVTool20`.
+- Them nut "Vien anh" (icon con ong Ong Viet) o DAU thanh cong cu, mo bang `ModContour.OVC_Show` (macro `QR4Marks_BtnContour_V20`). Chay lai `QR4Marks_AddToolbar_V20` de tao lai thanh (du 9 nut).
+- Icon luu theo ten co hau to phien ban (`_v3`) vi Corel giu khoa file icon cu.
