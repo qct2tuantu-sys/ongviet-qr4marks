@@ -1629,12 +1629,15 @@ Private Function OVC_VectorOutline(ByVal doc As Object, ByVal offMM As Double, B
     Dim t As Object
     Dim u As Object
     Dim i As Long
-    Dim eff As Object
-    Dim tr As Object
+    Dim eff As Effect
+    Dim ts As Shape
+    Dim tr As ShapeRange
     Dim p As Object
     Dim res As Object
 
+    g_StepTxt = "v dup"
     Set dup = doc.SelectionRange.Duplicate
+    g_StepTxt = "v ungroup"
     On Error Resume Next
     Set u = dup.UngroupAll
     If Not u Is Nothing Then Set dup = u
@@ -1643,11 +1646,13 @@ Private Function OVC_VectorOutline(ByVal doc As Object, ByVal offMM As Double, B
     Err.Clear
     On Error GoTo 0
 
+    g_StepTxt = "v collect"
     Set col = New Collection
     For Each s In dup
         col.Add s
     Next s
     Set t = col(1)
+    g_StepTxt = "v weld"
     If col.Count > 1 Then
         On Error Resume Next
         For i = 2 To col.Count
@@ -1662,14 +1667,18 @@ Private Function OVC_VectorOutline(ByVal doc As Object, ByVal offMM As Double, B
         On Error GoTo 0
     End If
 
+    g_StepTxt = "v contour"
     If offMM > 0.0001 Then
-        Set eff = t.CreateContour(cdrContourOutside, CDbl(offMM), CLng(1))
+        g_StepTxt = "v contour " & TypeName(t) & " " & CStr(t.Type) & " n=" & CStr(col.Count)
+        Set ts = t
+        Set eff = ts.CreateContour(cdrContourOutside, CDbl(offMM), CLng(1))
         On Error Resume Next
         Select Case cn
             Case 1: eff.Contour.CornerType = 0
             Case Else: eff.Contour.CornerType = 1
         End Select
         On Error GoTo 0
+        g_StepTxt = "v separate"
         Set tr = eff.Separate
         Set res = Nothing
         For Each p In tr
