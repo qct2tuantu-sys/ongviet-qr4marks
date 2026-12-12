@@ -270,7 +270,8 @@ Private Sub OVC_EstimateBg(ByVal mode As Long)
 End Sub
 
 Private Sub OVC_Blur(ByRef a() As Single, ByVal w As Long, ByVal h As Long, ByVal r As Long)
-    ' 1 luot lam mo hop (box) ngang roi doc, bien = 0.
+    ' 1 luot lam mo hop (box) ngang roi doc. BIEN = NHAN LAI GIA TRI MEP (khong coi ngoai anh la 0)
+    ' de duong thang cham mep anh khong bi cong / co vao.
     Dim t() As Single
     Dim x As Long
     Dim y As Long
@@ -278,6 +279,8 @@ Private Sub OVC_Blur(ByRef a() As Single, ByVal w As Long, ByVal h As Long, ByVa
     Dim s As Double
     Dim inv As Double
     Dim k As Long
+    Dim p As Long
+    Dim q As Long
 
     If r <= 0 Then Exit Sub
     ReDim t(0 To w * h - 1)
@@ -286,26 +289,38 @@ Private Sub OVC_Blur(ByRef a() As Single, ByVal w As Long, ByVal h As Long, ByVa
     For y = 0 To h - 1
         rowB = y * w
         s = 0
-        For k = 0 To r
-            If k <= w - 1 Then s = s + a(rowB + k)
+        For k = -r To r
+            p = k
+            If p < 0 Then p = 0
+            If p > w - 1 Then p = w - 1
+            s = s + a(rowB + p)
         Next k
         t(rowB) = s * inv
         For x = 1 To w - 1
-            If x + r <= w - 1 Then s = s + a(rowB + x + r)
-            If x - r - 1 >= 0 Then s = s - a(rowB + x - r - 1)
+            p = x + r
+            If p > w - 1 Then p = w - 1
+            q = x - r - 1
+            If q < 0 Then q = 0
+            s = s + a(rowB + p) - a(rowB + q)
             t(rowB + x) = s * inv
         Next x
     Next y
 
     For x = 0 To w - 1
         s = 0
-        For k = 0 To r
-            If k <= h - 1 Then s = s + t(k * w + x)
+        For k = -r To r
+            p = k
+            If p < 0 Then p = 0
+            If p > h - 1 Then p = h - 1
+            s = s + t(p * w + x)
         Next k
         a(x) = s * inv
         For y = 1 To h - 1
-            If y + r <= h - 1 Then s = s + t((y + r) * w + x)
-            If y - r - 1 >= 0 Then s = s - t((y - r - 1) * w + x)
+            p = y + r
+            If p > h - 1 Then p = h - 1
+            q = y - r - 1
+            If q < 0 Then q = 0
+            s = s + t(p * w + x) - t(q * w + x)
             a(y * w + x) = s * inv
         Next y
     Next x
