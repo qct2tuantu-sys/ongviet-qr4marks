@@ -30,3 +30,10 @@ Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;
 - Form doi ten `frmOVTool20`.
 - Them nut "Vien anh" (icon con ong Ong Viet) o DAU thanh cong cu, mo bang `ModContour.OVC_Show` (macro `QR4Marks_BtnContour_V20`). Chay lai `QR4Marks_AddToolbar_V20` de tao lai thanh (du 9 nut).
 - Icon luu theo ten co hau to phien ban (`_v3`) vi Corel giu khoa file icon cu.
+
+## V20.17 - Vien anh: anh -> den trang tu dong, vector -> contour truc tiep
+- Chon VECTOR: ham ung vao ban sao (ConvertToCurves + Weld thanh 1 hinh) roi Contour ra ngoai theo "Cach mep (mm)"; khong qua bitmap. Tieu de form ghi "VECTOR".
+- Chon ANH bitmap: tu chuyen anh thanh den trang (khac mau nen + canh Sobel + dong ke ho) de tach nen de, lap lo, ra silhouette ngoai. Tieu de form ghi "ANH".
+- Thanh "Nguong tach nen (Tolerance)" giong Dau Trau: CAO = lay nhieu hon (vung gan trang cung la vat the); mac dinh 215.
+- O "Xem den trang (Mask)": xem mask den/trang + duong vien do. Keo thanh truot -> xem truoc cap nhat NGAY (thoi gian thuc).
+- Form viền doi ten `frmOVContour4`. Cai thu cong: Import `src/ModContour.bas`, chay `OVC_SetupUI`.
