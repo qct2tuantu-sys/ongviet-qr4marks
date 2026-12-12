@@ -14,8 +14,8 @@ Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 
 Private Const CT_FORM As String = "frmOVContour4"
 Private Const CT_REF As Long = 400
-Private Const CT_PREV_SIDE As Long = 400
-Private Const CT_FINAL_SIDE As Long = 900
+Private Const CT_PREV_SIDE As Long = 600
+Private Const CT_FINAL_SIDE As Long = 1400
 Private Const CT_CORNER_COS As Double = 0.5   ' goc re > 60 do = goc nhon (giu nhon), con lai bo cong mem
 Private Const CT_VW As Long = 560     ' khung xem truoc (px), ti le 4:3 khop voi o hinh
 Private Const CT_VH As Long = 420
@@ -97,6 +97,125 @@ End Function
 
 ' ---------- 1. Lay anh tu vung chon ----------
 
+Private Function OVC_ExportSel(ByVal doc As Object, ByVal p As String, ByVal pxW As Long, ByVal pxH As Long) As Boolean
+    ' Xuat VUNG CHON hien tai ra BMP 24-bit (nen trong suot -> bi do tren nen trang/den neu co hinh nen).
+    Dim dd As Document
+    Dim ef As ExportFilter
+    On Error Resume Next
+    Kill p
+    On Error GoTo EH
+    Set dd = doc
+    Set ef = dd.ExportBitmap(CStr(p), cdrBMP, cdrSelection, cdrRGBColorImage, CLng(pxW), CLng(pxH), 72&, 72&, cdrNoAntiAliasing, False, False, False)
+    ef.Finish
+    OVC_ExportSel = (Len(Dir$(p)) > 0)
+    Exit Function
+EH:
+    OVC_ExportSel = False
+End Function
+
+Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal pxH As Long) As Boolean
+    ' Anh co nen TRONG SUOT (sticker/PNG): xuat 2 lan, nen den va nen trang (hinh chu nhat tam sau anh),
+    ' alpha = 1 - (trang - den)/255 -> bien mat na chinh xac, ke ca vien trang cua sticker.
+    ' Neu anh khong trong suot thi giu ban xuat nen trang nhu cu.
+    Dim dd As Document
+    Dim sr As ShapeRange
+    Dim sel As ShapeRange
+    Dim rc As Shape
+    Dim lyr As Layer
+    Dim pB As String
+    Dim pW As String
+    Dim bB() As Byte
+    Dim i As Long
+    Dim n As Long
+    Dim dmax As Long
+    Dim dv As Long
+    Dim nT As Long
+    Dim okB As Boolean
+    Dim okW As Boolean
+    Dim l As Double, t As Double, r As Double, b As Double
+
+    Set dd = doc
+    pB = Environ$("TEMP") & "\ovqr_ct_blk.bmp"
+    pW = Environ$("TEMP") & "\ovqr_ct_wht.bmp"
+
+    On Error GoTo EH
+    g_StepTxt = "alpha rect"
+    Set sr = dd.CreateShapeRange
+    sr.AddRange dd.SelectionRange
+    l = sr.LeftX: t = sr.TopY: r = sr.RightX: b = sr.BottomY
+    Set lyr = dd.ActiveLayer
+    Set rc = lyr.CreateRectangle(CDbl(l), CDbl(t), CDbl(r), CDbl(b))
+    rc.Outline.SetNoOutline
+    rc.Fill.UniformColor.RGBAssign 0, 0, 0
+    rc.OrderToBack
+    Set sel = dd.CreateShapeRange
+    sel.AddRange sr
+    sel.Add rc
+    sel.CreateSelection
+
+    g_StepTxt = "alpha xuat den"
+    okB = OVC_ExportSel(doc, pB, pxW, pxH)
+    rc.Fill.UniformColor.RGBAssign 255, 255, 255
+    g_StepTxt = "alpha xuat trang"
+    okW = OVC_ExportSel(doc, pW, pxW, pxH)
+
+    rc.Delete
+    Set rc = Nothing
+    sr.CreateSelection
+    If Not (okB And okW) Then GoTo FIN
+
+    g_StepTxt = "alpha doc"
+    If Not OVC_ReadBmp(pB) Then GoTo FIN
+    n = g_W * g_H * 3
+    ReDim bB(0 To n - 1)
+    For i = 0 To n - 1
+        bB(i) = g_Rgb(i)
+    Next i
+    If Not OVC_ReadBmp(pW) Then GoTo FIN
+    If g_W * g_H * 3 <> n Then GoTo FIN
+
+    ' dem diem trong suot
+    nT = 0
+    For i = 0 To n - 1 Step 3
+        dmax = CLng(g_Rgb(i)) - CLng(bB(i))
+        dv = CLng(g_Rgb(i + 1)) - CLng(bB(i + 1))
+        If dv > dmax Then dmax = dv
+        dv = CLng(g_Rgb(i + 2)) - CLng(bB(i + 2))
+        If dv > dmax Then dmax = dv
+        If dmax > 128 Then nT = nT + 1
+    Next i
+    If nT * 500 < (g_W * g_H) Then
+        OVC_CaptureAlpha = True   ' khong trong suot -> giu anh nen trang
+        GoTo FIN
+    End If
+
+    g_StepTxt = "alpha mask"
+    For i = 0 To n - 1 Step 3
+        dmax = CLng(g_Rgb(i)) - CLng(bB(i))
+        dv = CLng(g_Rgb(i + 1)) - CLng(bB(i + 1))
+        If dv > dmax Then dmax = dv
+        dv = CLng(g_Rgb(i + 2)) - CLng(bB(i + 2))
+        If dv > dmax Then dmax = dv
+        If dmax < 0 Then dmax = 0
+        If dmax > 255 Then dmax = 255
+        ' alpha = 255 - dmax ; D = alpha -> xam dam = co vat the
+        g_Rgb(i) = CByte(dmax)
+        g_Rgb(i + 1) = CByte(dmax)
+        g_Rgb(i + 2) = CByte(dmax)
+    Next i
+    OVC_CaptureAlpha = True
+FIN:
+    On Error Resume Next
+    If Not rc Is Nothing Then rc.Delete
+    sr.CreateSelection
+    Kill pB
+    Kill pW
+    Exit Function
+EH:
+    OVC_CaptureAlpha = False
+    Resume FIN
+End Function
+
 Private Function OVC_Capture(ByVal doc As Object, ByVal side As Long) As Boolean
     ' Xuat vung chon ra BMP (canh dai = side px) roi doc vao g_Rgb.
     Dim p As String
@@ -123,6 +242,12 @@ Private Function OVC_Capture(ByVal doc As Object, ByVal side As Long) As Boolean
     End If
     If pxW < 16 Then pxW = 16
     If pxH < 16 Then pxH = 16
+
+    ' Thu xuat theo alpha (anh nen trong suot); loi/khong trong suot thi xuat nen trang nhu thuong.
+    If OVC_CaptureAlpha(doc, pxW, pxH) Then
+        OVC_Capture = True
+        Exit Function
+    End If
 
     p = Environ$("TEMP") & "\ovqr_ct_src.bmp"
     On Error Resume Next
