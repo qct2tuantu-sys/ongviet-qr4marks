@@ -691,6 +691,10 @@ Private Sub OVC_BuildHandles(ByRef rx() As Single, ByRef ry() As Single, ByVal n
     Dim L As Double
     Dim nx As Long
     Dim ex As Double, ey As Double
+    Dim flat As Boolean
+    Dim kk As Long
+    Dim cnt As Long
+    Dim ddv As Double
 
     If m < 3 Then Exit Sub
     ReDim idx(0 To m - 1)
@@ -736,6 +740,23 @@ Private Sub OVC_BuildHandles(ByRef rx() As Single, ByRef ry() As Single, ByVal n
         ex = g_PX(st + nx) - g_PX(st + j)
         ey = g_PY(st + nx) - g_PY(st + j)
         L = Sqr(ex * ex + ey * ey)
+        ' Doan THANG (cac diem day nam sat day cung) -> giu thang, khong cho tay nam cong.
+        flat = False
+        If L > 0.000001 Then
+            flat = True
+            If nx = 0 Then cnt = idx(0) + n - idx(j) Else cnt = idx(nx) - idx(j)
+            For kk = 1 To cnt - 1
+                ia = (idx(j) + kk) Mod n
+                ddv = Abs((rx(ia) - g_PX(st + j)) * ey - (ry(ia) - g_PY(st + j)) * ex) / L
+                If ddv > 1.2 Then flat = False: Exit For
+            Next kk
+        End If
+        If flat Then
+            g_C1X(st + j) = g_PX(st + j) + ex / 3#
+            g_C1Y(st + j) = g_PY(st + j) + ey / 3#
+            g_C2X(st + j) = g_PX(st + nx) - ex / 3#
+            g_C2Y(st + j) = g_PY(st + nx) - ey / 3#
+        Else
         If cor(j) = 1 Then
             g_C1X(st + j) = g_PX(st + j) + ex / 3#
             g_C1Y(st + j) = g_PY(st + j) + ey / 3#
@@ -749,6 +770,7 @@ Private Sub OVC_BuildHandles(ByRef rx() As Single, ByRef ry() As Single, ByVal n
         Else
             g_C2X(st + j) = g_PX(st + nx) - tx(nx) * L / 3#
             g_C2Y(st + j) = g_PY(st + nx) - ty(nx) * L / 3#
+        End If
         End If
     Next j
 End Sub
