@@ -12,7 +12,7 @@ Option Explicit
 Private Declare PtrSafe Function MessageBoxW Lib "user32" (ByVal hWnd As LongPtr, ByVal lpText As LongPtr, ByVal lpCaption As LongPtr, ByVal uType As Long) As Long
 Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 
-Private Const CT_FORM As String = "frmOVContour2"
+Private Const CT_FORM As String = "frmOVContour3"
 Private Const CT_REF As Long = 400
 Private Const CT_PREV_SIDE As Long = 400
 Private Const CT_FINAL_SIDE As Long = 900
@@ -60,6 +60,9 @@ Private g_MMn As Long
 Private g_PvN As Long
 Private g_MDn As Long
 Private g_MUn As Long
+Private g_IsVec As Boolean
+Private g_ShowMask As Boolean
+Private g_InRun As Boolean
 
 ' ---------- tien ich chung ----------
 
@@ -375,6 +378,46 @@ Private Function OVC_Label(ByRef m() As Byte, ByVal w As Long, ByVal h As Long, 
     OVC_Label = n
 End Function
 
+Private Sub OVC_CloseMask(ByRef m() As Byte, ByVal w As Long, ByVal h As Long, ByVal r As Long)
+    ' Dong hinh thai (dilate roi erode, nhan vuong (2r+1)). Dem vien 2r de khong an mep anh.
+    Dim pw As Long
+    Dim ph As Long
+    Dim pad As Long
+    Dim f() As Single
+    Dim x As Long
+    Dim y As Long
+    Dim sx As Long
+    Dim sy As Long
+    Dim n As Long
+
+    pad = 2 * r
+    pw = w + 2 * pad
+    ph = h + 2 * pad
+    ReDim f(0 To pw * ph - 1)
+    For y = 0 To ph - 1
+        sy = y - pad
+        If sy < 0 Then sy = 0
+        If sy > h - 1 Then sy = h - 1
+        For x = 0 To pw - 1
+            sx = x - pad
+            If sx < 0 Then sx = 0
+            If sx > w - 1 Then sx = w - 1
+            f(y * pw + x) = m(sy * w + sx)
+        Next x
+    Next y
+    OVC_Blur f, pw, ph, r
+    n = pw * ph - 1
+    For x = 0 To n
+        If f(x) > 0.001 Then f(x) = 1 Else f(x) = 0
+    Next x
+    OVC_Blur f, pw, ph, r
+    For y = 0 To h - 1
+        For x = 0 To w - 1
+            If f((y + pad) * pw + x + pad) > 0.999 Then m(y * w + x) = 1 Else m(y * w + x) = 0
+        Next x
+    Next y
+End Sub
+
 Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize As Long, _
                           ByVal keepHoles As Boolean, ByVal bgMode As Long, ByVal sc As Double)
     Dim n As Long
@@ -391,11 +434,20 @@ Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize
     Dim ar() As Long
     Dim tb() As Byte
     Dim cnt As Long
+    Dim dmap() As Long
+    Dim t1 As Double
+    Dim t2 As Double
+    Dim gx As Long
+    Dim gy As Long
+    Dim rc As Long
 
     g_StepTxt = "tach nen"
     OVC_EstimateBg bgMode
     n = g_W * g_H
     ReDim g_Mask(0 To n - 1)
+
+    ' B1: ban do "khac nen" D (0..255) theo mau nen
+    ReDim dmap(0 To n - 1)
     idx = 0
     For i = 0 To n - 1
         d = g_Rgb(idx) - g_BgR
@@ -406,9 +458,36 @@ Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize
         dd = g_Rgb(idx + 2) - g_BgB
         If dd < 0 Then dd = -dd
         If dd > d Then d = dd
-        If d > tol Then g_Mask(i) = 1
+        dmap(i) = d
         idx = idx + 3
     Next i
+
+    ' B2: anh -> den trang tu dong: "muc" = khac nen > t1 HOAC la canh (Sobel cua D) > t2.
+    '     Canh giup bat vien xam nhat cua vat the trang tren nen trang (vd gau truc trang).
+    g_StepTxt = "den trang"
+    t1 = 4# + tol * 0.25
+    t2 = 16# + tol * 0.15
+    For y = 0 To g_H - 1
+        For x = 0 To g_W - 1
+            i = y * g_W + x
+            If dmap(i) > t1 Then
+                g_Mask(i) = 1
+            ElseIf x > 0 And x < g_W - 1 And y > 0 And y < g_H - 1 Then
+                gx = (dmap(i - g_W + 1) + 2 * dmap(i + 1) + dmap(i + g_W + 1)) - (dmap(i - g_W - 1) + 2 * dmap(i - 1) + dmap(i + g_W - 1))
+                gy = (dmap(i + g_W - 1) + 2 * dmap(i + g_W) + dmap(i + g_W + 1)) - (dmap(i - g_W - 1) + 2 * dmap(i - g_W) + dmap(i - g_W + 1))
+                If gx < 0 Then gx = -gx
+                If gy < 0 Then gy = -gy
+                If gx + gy > t2 Then g_Mask(i) = 1
+            End If
+        Next x
+    Next y
+    ' dong cac ke ho cua vien (dilate -> erode) de vung ben trong khep kin, roi lap lo o buoc duoi
+    g_StepTxt = "dong ke ho"
+    rc = CLng(1.5 * sc)
+    If rc < 1 Then rc = 1
+    If rc > 4 Then rc = 4
+    OVC_CloseMask g_Mask, g_W, g_H, rc
+    Erase dmap
 
     g_StepTxt = "lam min"
     r = CLng(smooth / 100# * 4# * sc)
@@ -1018,6 +1097,9 @@ Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
     Dim hx As Double, hy As Double
 
     vw = CT_VW: vh = CT_VH
+    On Error Resume Next
+    g_ShowMask = CBool(f.chkMask.Value)
+    On Error GoTo 0
     sc = OVC_Scale()
     hx = vw / 2#: hy = vh / 2#
     stride = ((vw * 3 + 3) \ 4) * 4
@@ -1056,7 +1138,13 @@ Private Sub OVC_Render(ByVal f As Object, ByVal opacity As Long)
                     buf(o) = 224: buf(o + 1) = 224: buf(o + 2) = 224
                 Else
                     i = (idx + ix) * 3
-                    If g_Mask(idx + ix) = 1 Then
+                    If g_ShowMask Then
+                        If g_Mask(idx + ix) = 1 Then
+                            buf(o) = 0: buf(o + 1) = 0: buf(o + 2) = 0
+                        Else
+                            buf(o) = 255: buf(o + 1) = 255: buf(o + 2) = 255
+                        End If
+                    ElseIf g_Mask(idx + ix) = 1 Then
                         buf(o) = g_Rgb(i + 2)
                         buf(o + 1) = g_Rgb(i + 1)
                         buf(o + 2) = g_Rgb(i)
@@ -1218,7 +1306,7 @@ Public Sub OVC_SetupUI()
     comp.Name = CT_FORM
     comp.Properties("Caption") = "Tao vien tu anh"
     comp.Properties("Width") = 704
-    comp.Properties("Height") = 384
+    comp.Properties("Height") = 408
     Set des = comp.Designer
 
     stage = "preview"
@@ -1244,7 +1332,7 @@ Public Sub OVC_SetupUI()
     ctl.PictureSizeMode = 1
     ctl.BorderStyle = 1
     ctl.BackColor = &HFFFFFF
-    Set ctl = OVC_AddLbl(des, "lblStat", "", 12, 326, 400, 28)
+    Set ctl = OVC_AddLbl(des, "lblStat", "", 12, 326, 400, 40)
     ctl.Font.Size = 8
     ctl.ForeColor = &H808080
 
@@ -1293,6 +1381,10 @@ Public Sub OVC_SetupUI()
     Set ctl = des.Controls.Add("Forms.CheckBox.1", "chkHoles", True)
     ctl.Caption = VN("Gi\u1eef l\u1ed7 (Keep Holes)")
     ctl.Left = 424: ctl.Top = 266: ctl.Width = 180: ctl.Height = 18
+    Set ctl = des.Controls.Add("Forms.CheckBox.1", "chkMask", True)
+    ctl.Caption = VN("Xem \u0111en tr\u1eafng (Mask)")
+    ctl.Left = 424: ctl.Top = 306: ctl.Width = 240: ctl.Height = 18
+    ctl.Value = True
     Set ctl = des.Controls.Add("Forms.CheckBox.1", "chkAuto", True)
     ctl.Caption = VN("T\u1ef1 c\u1eadp nh\u1eadt xem tr\u01b0\u1edbc khi k\u00e9o")
     ctl.Left = 424: ctl.Top = 286: ctl.Width = 240: ctl.Height = 18
@@ -1301,20 +1393,26 @@ Public Sub OVC_SetupUI()
     stage = "nut"
     Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdTrace", True)
     ctl.Caption = VN("D\u00f2 vi\u1ec1n (Trace)")
-    ctl.Left = 424: ctl.Top = 316: ctl.Width = 86: ctl.Height = 28
+    ctl.Left = 424: ctl.Top = 338: ctl.Width = 86: ctl.Height = 28
     Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdApply", True)
     ctl.Caption = VN("\u00c1p d\u1ee5ng (Apply)")
-    ctl.Left = 516: ctl.Top = 316: ctl.Width = 96: ctl.Height = 28
+    ctl.Left = 516: ctl.Top = 338: ctl.Width = 96: ctl.Height = 28
     ctl.Default = True
     Set ctl = des.Controls.Add("Forms.CommandButton.1", "cmdCancel", True)
     ctl.Caption = VN("H\u1ee7y (Cancel)")
-    ctl.Left = 618: ctl.Top = 316: ctl.Width = 68: ctl.Height = 28
+    ctl.Left = 618: ctl.Top = 338: ctl.Width = 68: ctl.Height = 28
     ctl.Cancel = True
 
     stage = "code"
     code = "Option Explicit" & vbCrLf
     code = code & "Private Sub UserForm_Initialize()" & vbCrLf & "  Me.Font.Name = ""Segoe UI""" & vbCrLf & "  OVC_InitForm Me" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub sbOp_Change()" & vbCrLf & "  OVC_OnChange Me, 0" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbOp_Scroll()" & vbCrLf & "  OVC_OnChange Me, 0" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub chkMask_Click()" & vbCrLf & "  OVC_OnChange Me, 0" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbTol_Scroll()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbSm_Scroll()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbMin_Scroll()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
+    code = code & "Private Sub sbDet_Scroll()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub sbTol_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub sbSm_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
     code = code & "Private Sub sbMin_Change()" & vbCrLf & "  OVC_OnChange Me, 1" & vbCrLf & "End Sub" & vbCrLf
@@ -1374,6 +1472,8 @@ Public Sub OVC_InitForm(ByVal f As Object)
     If Err.Number <> 0 Then bad = bad & "cboCn:" & Err.Description & ";": Err.Clear
     f.txtOff.Value = GetSetting("OngVietCorel", "Contour", "OffMM", "0")
     If Err.Number <> 0 Then bad = bad & "txtOff:" & Err.Description & ";": Err.Clear
+    f.chkMask.Value = (OVC_GetI("Mask", 1) = 1)
+    If Err.Number <> 0 Then bad = bad & "chkMask:" & Err.Description & ";": Err.Clear
     f.chkHoles.Value = (OVC_GetI("Holes", 0) = 1)
     If Err.Number <> 0 Then bad = bad & "chkHoles:" & Err.Description & ";": Err.Clear
     OVC_Labels f
@@ -1404,6 +1504,7 @@ Private Sub OVC_SaveSettings(ByVal f As Object)
     SaveSetting "OngVietCorel", "Contour", "Corner", CStr(f.cboCn.ListIndex)
     SaveSetting "OngVietCorel", "Contour", "OffMM", CStr(f.txtOff.Value)
     SaveSetting "OngVietCorel", "Contour", "Holes", IIf(f.chkHoles.Value, "1", "0")
+    SaveSetting "OngVietCorel", "Contour", "Mask", IIf(f.chkMask.Value, "1", "0")
 End Sub
 
 Private Function OVC_GetForm() As Object
@@ -1415,6 +1516,26 @@ Private Function OVC_GetForm() As Object
         End If
     Next i
     Set OVC_GetForm = VBA.UserForms.Add(CT_FORM)
+End Function
+
+Private Function OVC_SelIsVector(ByVal sr As Object) As Boolean
+    ' Vector = vung chon khong chua anh bitmap nao (ke ca trong nhom).
+    Dim s As Object
+    Dim hasBmp As Boolean
+    Dim fs As Object
+    On Error Resume Next
+    For Each s In sr
+        If s.Type = cdrBitmapShape Then
+            hasBmp = True
+        ElseIf s.Type = cdrGroupShape Then
+            Set fs = Nothing
+            Set fs = s.Shapes.FindShapes(, cdrBitmapShape)
+            If Not fs Is Nothing Then
+                If fs.Count > 0 Then hasBmp = True
+            End If
+        End If
+    Next s
+    OVC_SelIsVector = Not hasBmp
 End Function
 
 Public Sub OVC_Show()
@@ -1434,6 +1555,14 @@ Public Sub OVC_Show()
     g_StepTxt = "getform"
     Set f = OVC_GetForm()
     If f Is Nothing Then Exit Sub
+    g_IsVec = OVC_SelIsVector(doc.SelectionRange)
+    On Error Resume Next
+    If g_IsVec Then
+        f.Caption = VN("T\u1ea1o vi\u1ec1n - VECTOR (contour tr\u1ef1c ti\u1ebfp)")
+    Else
+        f.Caption = VN("T\u1ea1o vi\u1ec1n - \u1ea2NH (t\u1ef1 chuy\u1ec3n \u0111en tr\u1eafng)")
+    End If
+    On Error GoTo EH
     g_StepTxt = "capture"
     If Not OVC_Capture(doc, CT_PREV_SIDE) Then
         OVC_Msg VN("Kh\u00f4ng l\u1ea5y \u0111\u01b0\u1ee3c \u1ea3nh t\u1eeb v\u00f9ng ch\u1ecdn. [") & g_StepTxt & "]", vbExclamation
@@ -1469,6 +1598,8 @@ End Sub
 Public Sub OVC_Run(ByVal f As Object)
     Dim t0 As Double
     If Not g_Ready Then Exit Sub
+    If g_InRun Then Exit Sub
+    g_InRun = True
     On Error GoTo EH
     t0 = Timer
     OVC_Process CLng(f.sbTol.Value), CLng(f.sbSm.Value), CLng(f.sbMin.Value), CLng(f.sbDet.Value), CBool(f.chkHoles.Value), f.cboBg.ListIndex
@@ -1476,12 +1607,77 @@ Public Sub OVC_Run(ByVal f As Object)
     g_StatBase = VN("S\u1ed1 \u0111\u01b0\u1eddng vi\u1ec1n: ") & CStr(g_NL) & VN("  |  S\u1ed1 \u0111i\u1ec3m: ") & CStr(g_NP) & _
                         VN("  |  M\u00e0u n\u1ec1n RGB(") & g_BgR & "," & g_BgG & "," & g_BgB & ")  |  " & Format$(Timer - t0, "0.00") & " s"
     OVC_ShowStat f
+    g_InRun = False
     Exit Sub
 EH:
+    g_InRun = False
     f.lblStat.Caption = "Loi: " & Err.Number & " " & Err.Description & " [" & g_StepTxt & "]"
 End Sub
 
 ' ---------- 6. Ap dung: tao curve trong Corel ----------
+
+Private Function OVC_VectorOutline(ByVal doc As Object, ByVal offMM As Double, ByVal cn As Long) As Object
+    ' Vector: contour truc tiep tu duong vector (khong qua bitmap). Nhan ban vung chon, doi thanh curve,
+    ' han (weld) thanh 1 hinh, roi tao Contour ra ngoai offMM (mm) neu > 0.
+    Dim dup As Object
+    Dim col As Collection
+    Dim s As Object
+    Dim t As Object
+    Dim u As Object
+    Dim i As Long
+    Dim eff As Object
+    Dim tr As Object
+    Dim p As Object
+    Dim res As Object
+
+    Set dup = doc.SelectionRange.Duplicate
+    On Error Resume Next
+    Set u = dup.UngroupAll
+    If Not u Is Nothing Then Set dup = u
+    Err.Clear
+    dup.ConvertToCurves
+    Err.Clear
+    On Error GoTo 0
+
+    Set col = New Collection
+    For Each s In dup
+        col.Add s
+    Next s
+    Set t = col(1)
+    If col.Count > 1 Then
+        On Error Resume Next
+        For i = 2 To col.Count
+            Set u = Nothing
+            Set u = col(i).Weld(t, False, False)
+            If Not u Is Nothing Then Set t = u
+        Next i
+        If Err.Number <> 0 Then
+            Err.Clear
+            Set t = dup.Group
+        End If
+        On Error GoTo 0
+    End If
+
+    If offMM > 0.0001 Then
+        Set eff = t.CreateContour(cdrContourOutside, CDbl(offMM), CLng(1))
+        On Error Resume Next
+        Select Case cn
+            Case 1: eff.Contour.CornerType = 0
+            Case Else: eff.Contour.CornerType = 1
+        End Select
+        On Error GoTo 0
+        Set tr = eff.Separate
+        Set res = Nothing
+        For Each p In tr
+            If p.StaticID <> t.StaticID Then Set res = p
+        Next p
+        If Not res Is Nothing Then
+            t.Delete
+            Set t = res
+        End If
+    End If
+    Set OVC_VectorOutline = t
+End Function
 
 Public Sub OVC_Apply(ByVal f As Object)
     Dim doc As Object
@@ -1522,6 +1718,24 @@ Public Sub OVC_Apply(ByVal f As Object)
     doc.Unit = cdrMillimeter
     doc.BeginCommandGroup VN("T\u1ea1o vi\u1ec1n \u1ea3nh")
     cmdOpen = True
+
+    If g_IsVec Then
+        stage = "vector"
+        Set shp = OVC_VectorOutline(doc, offMM, cn)
+        stage = "dinh dang"
+        shp.Fill.ApplyNoFill
+        shp.Outline.Width = 0.1
+        shp.Outline.Color.RGBAssign 255, 0, 0
+        shp.Name = "VIEN_ANH"
+        doc.ClearSelection
+        shp.CreateSelection
+        doc.EndCommandGroup
+        cmdOpen = False
+        doc.Unit = oldUnit
+        ActiveWindow.Refresh
+        Unload f
+        Exit Sub
+    End If
 
     stage = "capture"
     If Not OVC_Capture(doc, CT_FINAL_SIDE) Then Err.Raise vbObjectError + 700, "OVC", VN("Kh\u00f4ng l\u1ea5y \u0111\u01b0\u1ee3c \u1ea3nh")
