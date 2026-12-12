@@ -4,7 +4,8 @@ Private Const TEST_QR As String = "jd6596A9907d1"
 Private Const QR_N As Long = 21
 Private Const DIR_ARROW_SIZE_V20 As Double = 2
 Private Const DIR_ARROW_GAP_V20 As Double = 1.5
-Private Const FORM_NAME_V20 As String = "frmOVTool18"
+Private Const FORM_NAME_V20 As String = "frmOVTool19"
+Private Const FORM_NAME_OLD18_V20 As String = "frmOVTool18"
 Private Const FORM_NAME_OLD15_V20 As String = "frmOVTool15"
 Private Const FORM_NAME_OLD17_V20 As String = "frmOVTool17"
 Private Const FORM_NAME_OLD16_V20 As String = "frmOVTool16"
@@ -23,11 +24,11 @@ Private Const FORM_NAME_OLD_V20 As String = "frmQR4MarksV20"
 Private Const FORM_NAME_OLD2_V20 As String = "frmQR4V20Bar"
 Private Const FORM_NAME_OLD3_V20 As String = "frmOVTool3"
 Private Const BAR_NAME_V20 As String = "OngViet QR4Marks"
-Private Const UI_H_BAR_V20 As Single = 144
-Private Const UI_H_FULL_V20 As Single = 640
-Private Const UI_H_PV_V20 As Single = 492
-Private Const UI_TOP_BODY_V20 As Single = 98
-Private Const UI_SCROLL_V20 As Single = 836
+Private Const UI_H_BAR_V20 As Single = 168
+Private Const UI_H_FULL_V20 As Single = 664
+Private Const UI_H_PV_V20 As Single = 516
+Private Const UI_TOP_BODY_V20 As Single = 122
+Private Const UI_SCROLL_V20 As Single = 860
 Private Const UI_W_BAR_V20 As Single = 520
 Private Const UI_W_PV_V20 As Single = 1100
 Private Const ORD_FEEDWIN_V20 As Long = 2000
@@ -126,7 +127,7 @@ End Function
 
 Public Function QR4Marks_FormTitle_V20() As String
     ' Thanh tieu de form la ANSI nen dung chuoi khong dau.
-    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.14 - Hotline: 039 2828 211"
+    QR4Marks_FormTitle_V20 = "Tao diem nhan dien thong minh V20.15 - Hotline: 039 2828 211"
 End Function
 
 Public Sub QR4Marks_FixTitle_V20()
@@ -334,6 +335,7 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddCheckV20(des, "chkPltBC", VN("Ghi s\u1ed1 m\u00e3 v\u1ea1ch"), 220, 544, 134, 18, False)
     Set ctl = AddCheckV20(des, "chkNoArrow", VN("B\u1ecf m\u0169i t\u00ean \u0111\u1ecbnh v\u1ecb (m\u00e1y kh\u00f4ng c\u1eaft)"), 14, 566, 240, 18, True)
 
+
     Set ctl = AddCheckV20(des, "chkCopies", VN("Nh\u00e2n b\u1ea3n:"), 14, 590, 76, 18, False)
     ctl.ControlTipText = VN("Nh\u00e2n b\u1ea3n job khi c\u1eaft (ch\u1ec9 \u00e1p d\u1ee5ng khi chia pass / b\u0103ng t\u1ea3i)")
     Set ctl = AddTextV20(des, "txtCopyN", "2", 92, 587, 34, 21)
@@ -412,6 +414,24 @@ Public Sub QR4Marks_SetupUI_V20()
     Set ctl = AddLabelV20(des, "lblPvStat", "", 14, 426, 436, 34)
 
     ' ===== CODE FORM =====
+    ' V20.15: them hang "May:" ngay duoi o Ma -> doi toan bo dieu khien ben duoi xuong 24 px
+    stage = "Doi bo cuc xuong 24px"
+    Dim ci As Long
+    For ci = 0 To des.Controls.Count - 1
+        If des.Controls(ci).Top >= 30 Then des.Controls(ci).Top = des.Controls(ci).Top + 24
+    Next ci
+
+    stage = "Tao hang chon may"
+    Set ctl = AddLabelV20(des, "lblMachine", VN("M\u00e1y:"), 14, 38, 30, 18)
+    Set ctl = AddOptionV20(des, "optSign", "SignWorkPro", 46, 36, 96, 18, True)
+    ctl.GroupName = "grpMachine"
+    ctl.ControlTipText = VN("Xu\u1ea5t PLT cho m\u00e1y c\u1eaft decal SignWorkPro")
+    Set ctl = AddOptionV20(des, "optMyCut", "MyCut", 150, 36, 70, 18, False)
+    ctl.GroupName = "grpMachine"
+    ctl.ControlTipText = VN("Xu\u1ea5t PLT cho m\u00e1y MyCut: c\u00f3 mark = c\u1eaft b\u1ebf (CCD qu\u00e9t mark, chia pass \u0111\u01b0\u1ee3c), kh\u00f4ng mark = c\u1eaft th\u01b0\u1eddng")
+    ctl.Value = False
+    Set ctl = AddHintV20(des, "lblMachineNote", VN("MyCut: c\u00f3 mark = c\u1eaft b\u1ebf, kh\u00f4ng mark = c\u1eaft th\u01b0\u1eddng"), 230, 39, 256, 14)
+
     stage = "Tao code UserForm"
 
     formCode = "Option Explicit" & vbCrLf
@@ -684,6 +704,8 @@ Public Sub QR4Marks_LoadSettings_V20(ByVal f As Object)
     f.chkNative.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", "True"))
     f.chkPltBC.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", "False"))
     f.chkNoArrow.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "NoArrow", "True"))
+    f.optMyCut.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltMyCut", "False"))
+    f.optSign.Value = Not CBool(f.optMyCut.Value)
     f.chkCopies.Value = CBool(GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyOn", "False"))
     f.txtCopyN.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyN", "2")
     f.txtCopyGap.Value = GetSetting(SETTINGS_APP_V20, SETTINGS_SECTION_V20, "CopyGap", "10")
@@ -796,6 +818,7 @@ Public Sub QR4Marks_SaveSettings_V20(ByVal f As Object)
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltNative", CStr(CBool(f.chkNative.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltBC", CStr(CBool(f.chkPltBC.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "NoArrow", CStr(CBool(f.chkNoArrow.Value))
+    SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "PltMyCut", CStr(CBool(f.optMyCut.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StDash", Trim$(CStr(f.txtStDash.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StGap", Trim$(CStr(f.txtStGap.Value))
     SaveSetting SETTINGS_APP_V20, SETTINGS_SECTION_V20, "StKeep", CStr(CBool(f.chkStKeep.Value))
@@ -1003,9 +1026,11 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     Dim bcTmp As Collection
     Dim bcNm As String
     Dim ps As Shape
-    nativeMode = CBool(f.chkNative.Value)
+    Dim myCutMode As Boolean
+    myCutMode = CBool(f.optMyCut.Value)
+    nativeMode = CBool(f.chkNative.Value) Or myCutMode
     bcNum = 0
-    If nativeMode And CBool(f.chkPltBC.Value) Then
+    If nativeMode And Not myCutMode And CBool(f.chkPltBC.Value) Then
         Set bcTmp = New Collection
         For Each ps In sel
             QR4Marks_FindBarcodeRecursive_V20 ps, bcTmp
@@ -1047,9 +1072,21 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
     End If
 
     ' V20: ma vach SWPBarCode chi de in/doc, cung an khi xuat PLT.
+    ' V20.15: MyCut + chia pass -> xuat nguyen file Corel (giu so pass + mark), nen KHONG an so pass.
+    Dim keepPassVis As Boolean
+    keepPassVis = False
+    If myCutMode And midOn Then
+        Dim passTmp As Collection
+        Set passTmp = New Collection
+        For Each s In sel
+            QR4Marks_FindPassRecursive_V20 s, passTmp
+        Next s
+        keepPassVis = (passTmp.Count >= 2)
+    End If
+
     For Each s In sel
         QR4Marks_FindBarcodeRecursive_V20 s, bcList
-        QR4Marks_FindPassRecursive_V20 s, bcList
+        If Not keepPassVis Then QR4Marks_FindPassRecursive_V20 s, bcList
     Next s
 
     If bcList.Count > 0 Then
@@ -1089,7 +1126,13 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
         nConv = passCol.Count
     End If
 
-    If nConv >= 2 Then
+    If myCutMode And keepPassVis Then
+        ' MyCut chia pass: file mau (8pass_mycut) la HPGL Corel xuat thang, khong chuyen doi/bang tai
+        FileCopy rawPath, pltPath
+        On Error Resume Next
+        Kill rawPath
+        On Error GoTo EH
+    ElseIf nConv >= 2 Then
         ' V20.8: chia pass -> PLT bang tai (noi tiep cac dai) + penfile.txt
         Dim copyN As Long, copyGap As Double
         copyN = 1: copyGap = 0
@@ -1103,7 +1146,9 @@ Public Sub QR4Marks_ExportPLT_V20(ByVal f As Object)
         QR4Marks_ExportConveyor_V20 rawPath, pltPath, folderPath, bcNum, CBool(f.chkNoArrow.Value), nConv, copyN, copyGap, ordMode, ordIns
     Else
         If midOn Then QR4Marks_WritePenFile_V20 rawPath, folderPath
-        If nativeMode Then
+        If myCutMode Then
+            QR4Marks_ConvertMyCutFile_V20 rawPath, pltPath, ordMode, ordIns
+        ElseIf nativeMode Then
             QR4Marks_ConvertPltFile_V20 rawPath, pltPath, bcNum, CBool(f.chkNoArrow.Value), ordMode, ordIns
         End If
     End If
@@ -1641,6 +1686,237 @@ Private Function QR4Marks_HpglToSwp_V20(ByVal hp As String, ByVal bc As Long, By
     QR4Marks_HpglToSwp_V20 = "U0,0 I" & CStr(w) & "," & CStr(h) & " GF0,0; GB" & Format$(bc, "0000") & _
                              "; GP; U0,0 D0,0,0,40 U " & body & " U" & CStr(w) & ",0 @ VM0;"
 End Function
+
+' ============================================================
+' V20.15: CHUYEN HPGL (Corel) -> PLT MAY MYCUT
+' Quy tac suy ra tu cap file mau (SignWorkPro "plt" va "mycut" cung 1 job),
+' doi chieu tung byte (trung 100%, cung thu tu cat):
+'   - Chi giu cac duong cat (SP khac 8); bo 4 mark va mui ten dinh vi.
+'   - Goc toa do = tam mark goc tren-phai, xoay 180 do so voi PLT SignWorkPro:
+'       x' = (Hy - minTamMarkY) + 1 ; y' = (maxTamMarkX - Hx)   (don vi 0.025 mm)
+'   - Header: CR;SC1;MN4;TB25;<rong>,<cao>;CT1; + 1025 dau cach, voi
+'       rong/cao = khoang cach giua cac mark - 1.
+'   - KHONG co mark: header chi "CR;IN;PA;", goc = khung bao cac duong cat,
+'       cuoi file PU<rong khung bao>,0;!PG;
+'   - Moi duong: PU x,y;PD x,y;PD ...;  (diem dau lap lai 1 lan)
+'   - Cuoi file: PU<rong>,0;!PG;  (khong xuong dong)
+' ============================================================
+Private Function QR4Marks_HpglToMyCut_V20(ByVal hp As String, _
+                                          Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False) As String
+
+    Dim cmds() As String
+    Dim tk() As String
+    Dim i As Long, j As Long, k As Long, n As Long
+    Dim c As String, rest As String
+    Dim pen As Long
+    Dim isOpen As Boolean
+    Dim px() As Long, py() As Long
+    Dim ps() As Long, pe() As Long, pp() As Long
+    Dim np As Long, nPt As Long
+    Dim v() As Long, nv As Long
+    Dim minHx As Long, maxHx As Long, minHy As Long, maxHy As Long
+    Dim haveCut As Boolean
+    Dim offX As Long, offY As Long, w As Long, h As Long
+    Dim isCirc As Boolean
+    Dim xMin As Long, xMax As Long, yMin As Long, yMax As Long
+    Dim body As String, seg As String, rep As Long
+
+    hp = Replace(hp, vbCr, "")
+    hp = Replace(hp, vbLf, "")
+    cmds = Split(hp, ";")
+
+    ReDim px(0 To 1000): ReDim py(0 To 1000)
+    ReDim ps(0 To 100): ReDim pe(0 To 100): ReDim pp(0 To 100)
+    np = 0: nPt = 0: pen = 1: isOpen = False
+
+    For i = LBound(cmds) To UBound(cmds)
+        c = UCase$(Left$(Trim$(cmds(i)), 2))
+        rest = Trim$(Mid$(Trim$(cmds(i)), 3))
+        If c = "SP" Then
+            pen = CLng(Val(rest))
+            isOpen = False
+        ElseIf c = "PU" Or c = "PD" Then
+            rest = Replace(rest, ",", " ")
+            tk = Split(rest, " ")
+            nv = 0
+            ReDim v(0 To UBound(tk) + 1)
+            For j = 0 To UBound(tk)
+                If Len(tk(j)) > 0 Then
+                    v(nv) = CLng(Val(tk(j)))
+                    nv = nv + 1
+                End If
+            Next j
+            If c = "PU" Then
+                isOpen = False
+                If nv >= 2 Then
+                    If np > UBound(ps) Then
+                        ReDim Preserve ps(0 To np * 2): ReDim Preserve pe(0 To np * 2): ReDim Preserve pp(0 To np * 2)
+                    End If
+                    If nPt + 1 > UBound(px) Then
+                        ReDim Preserve px(0 To nPt * 2 + 2): ReDim Preserve py(0 To nPt * 2 + 2)
+                    End If
+                    ps(np) = nPt: pp(np) = pen
+                    px(nPt) = v(nv - 2): py(nPt) = v(nv - 1)
+                    nPt = nPt + 1
+                    pe(np) = nPt - 1
+                    np = np + 1
+                    isOpen = True
+                End If
+            ElseIf isOpen Then
+                For k = 0 To nv - 2 Step 2
+                    If nPt + 1 > UBound(px) Then
+                        ReDim Preserve px(0 To nPt * 2 + 2): ReDim Preserve py(0 To nPt * 2 + 2)
+                    End If
+                    px(nPt) = v(k): py(nPt) = v(k + 1)
+                    nPt = nPt + 1
+                Next k
+                pe(np - 1) = nPt - 1
+            End If
+        End If
+    Next i
+
+    ' ---- khung bao cua cac duong cat (khong tinh SP8) ----
+    For i = 0 To np - 1
+        If pe(i) > ps(i) And pp(i) <> 8 Then
+            For k = ps(i) To pe(i)
+                If Not haveCut Then
+                    minHx = px(k): maxHx = px(k): minHy = py(k): maxHy = py(k)
+                    haveCut = True
+                Else
+                    If px(k) < minHx Then minHx = px(k)
+                    If px(k) > maxHx Then maxHx = px(k)
+                    If py(k) < minHy Then minHy = py(k)
+                    If py(k) > maxHy Then maxHy = py(k)
+                End If
+            Next k
+        End If
+    Next i
+
+    If Not haveCut Then
+        QR4Marks_HpglToMyCut_V20 = ""
+        Exit Function
+    End If
+
+    ' ---- tim tam cac mark (vong tron SP8 khep kin) de neo toa do vao mark ----
+    Dim nM As Long
+    Dim mmxMin As Long, mmxMax As Long, mmyMin As Long, mmyMax As Long
+    Dim cxm As Long, cym As Long
+    nM = 0
+    For i = 0 To np - 1
+        If pe(i) > ps(i) And pp(i) = 8 Then
+            If pe(i) - ps(i) + 1 >= 12 And px(ps(i)) = px(pe(i)) And py(ps(i)) = py(pe(i)) Then
+                xMin = px(ps(i)): xMax = xMin: yMin = py(ps(i)): yMax = yMin
+                For k = ps(i) To pe(i)
+                    If px(k) < xMin Then xMin = px(k)
+                    If px(k) > xMax Then xMax = px(k)
+                    If py(k) < yMin Then yMin = py(k)
+                    If py(k) > yMax Then yMax = py(k)
+                Next k
+                If Abs((xMax - xMin) - (yMax - yMin)) <= 2 Then
+                    cxm = (xMin + xMax) \ 2
+                    cym = (yMin + yMax) \ 2
+                    If nM = 0 Then
+                        mmxMin = cxm: mmxMax = cxm: mmyMin = cym: mmyMax = cym
+                    Else
+                        If cxm < mmxMin Then mmxMin = cxm
+                        If cxm > mmxMax Then mmxMax = cxm
+                        If cym < mmyMin Then mmyMin = cym
+                        If cym > mmyMax Then mmyMax = cym
+                    End If
+                    nM = nM + 1
+                End If
+            End If
+        End If
+    Next i
+
+    ' goc toa do: co mark -> tam cac mark; khong mark -> khung bao cac duong cat
+    Dim oyMin As Long, oxMax As Long, wTb As Long, hTb As Long
+    Dim hdr As String
+    If nM >= 2 Then
+        oyMin = mmyMin: oxMax = mmxMax
+        wTb = (mmyMax - mmyMin) - 1
+        hTb = (mmxMax - mmxMin) - 1
+        hdr = "CR;SC1;MN4;TB25;" & CStr(wTb) & "," & CStr(hTb) & ";CT1;" & Space$(1025) & "IN;PA;"
+    Else
+        oyMin = minHy: oxMax = maxHx
+        wTb = maxHy - minHy
+        hdr = "CR;IN;PA;"
+    End If
+
+    Dim cand() As Long, nCand As Long, revP() As Boolean, ci As Long
+    ReDim cand(0 To np): ReDim revP(0 To np)
+    nCand = 0
+    For i = 0 To np - 1
+        If pe(i) > ps(i) And pp(i) <> 8 Then
+            cand(nCand) = i
+            nCand = nCand + 1
+        End If
+    Next i
+    If ordMode <> 0 Or ordIns Then QR4Marks_CutOrder_V20 px, py, ps, pe, cand, nCand, revP, ordMode, ordIns, ORD_BAND_V20, maxHy
+
+    Dim parts() As String, np2 As Long
+    Dim xx As Long, yy As Long
+    ReDim parts(0 To nPt + nCand + 8)
+    np2 = 0
+    parts(np2) = hdr: np2 = np2 + 1
+    For ci = 0 To nCand - 1
+        i = cand(ci)
+        If revP(i) Then
+            xx = py(pe(i)) - oyMin + 1: yy = oxMax - px(pe(i))
+        Else
+            xx = py(ps(i)) - oyMin + 1: yy = oxMax - px(ps(i))
+        End If
+        parts(np2) = "PU" & CStr(xx) & "," & CStr(yy) & ";PD" & CStr(xx) & "," & CStr(yy) & ";": np2 = np2 + 1
+        If revP(i) Then
+            For k = pe(i) - 1 To ps(i) Step -1
+                parts(np2) = "PD" & CStr(py(k) - oyMin + 1) & "," & CStr(oxMax - px(k)) & ";": np2 = np2 + 1
+            Next k
+        Else
+            For k = ps(i) + 1 To pe(i)
+                parts(np2) = "PD" & CStr(py(k) - oyMin + 1) & "," & CStr(oxMax - px(k)) & ";": np2 = np2 + 1
+            Next k
+        End If
+    Next ci
+    parts(np2) = "PU" & CStr(wTb) & ",0;!PG;": np2 = np2 + 1
+    ReDim Preserve parts(0 To np2 - 1)
+    QR4Marks_HpglToMyCut_V20 = Join(parts, "")
+End Function
+
+Private Sub QR4Marks_ConvertMyCutFile_V20(ByVal rawPath As String, ByVal outPath As String, _
+                                          Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
+    Dim ff As Integer
+    Dim txt As String
+    Dim res As String
+
+    ff = FreeFile
+    Open rawPath For Binary Access Read As #ff
+    txt = Space$(LOF(ff))
+    Get #ff, , txt
+    Close #ff
+
+    On Error Resume Next
+    Kill rawPath
+    On Error GoTo 0
+
+    res = QR4Marks_HpglToMyCut_V20(txt, ordMode, ordIns)
+    If Len(res) = 0 Then
+        Err.Raise vbObjectError + 513, "ConvertMyCut", VN("Kh\u00f4ng c\u00f3 \u0111\u01b0\u1eddng c\u1eaft (SP kh\u00e1c 8) trong v\u00f9ng ch\u1ecdn.")
+    End If
+
+    ff = FreeFile
+    Open outPath For Output As #ff
+    Print #ff, res;
+    Close #ff
+End Sub
+
+' kiem thu: doi 1 file PLT tho thanh PLT MyCut (khong xoa file tho)
+Public Sub QR4Marks_MyCutFromFile_V20(ByVal rawFile As String, ByVal outPlt As String, _
+                                      Optional ByVal ordMode As Long = 0, Optional ByVal ordIns As Boolean = False)
+    Dim tmp As String
+    tmp = Environ$("TEMP") & "\ovqr_mycut_tmp.plt"
+    FileCopy rawFile, tmp
+    QR4Marks_ConvertMyCutFile_V20 tmp, outPlt, ordMode, ordIns
+End Sub
 
 Private Function QR4Marks_SwpSeg_V20(px() As Long, py() As Long, ByVal a As Long, ByVal b As Long, _
                                      ByVal offX As Long, ByVal offY As Long, Optional ByVal rev As Boolean = False) As String
@@ -2844,6 +3120,7 @@ Public Sub QR4Marks_RebuildUI_V20()
                StrComp(CStr(c.Name), FORM_NAME_OLD15_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD16_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD17_V20, vbTextCompare) = 0 Or _
+               StrComp(CStr(c.Name), FORM_NAME_OLD18_V20, vbTextCompare) = 0 Or _
                StrComp(CStr(c.Name), FORM_NAME_OLD_V20, vbTextCompare) = 0 Then
                 prj.VBComponents.Remove c
                 n = n + 1

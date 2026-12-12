@@ -18,3 +18,6 @@ hằng số căn tọa độ PLT (16 / 33) suy từ một job mẫu.
 
 ## V20.14 - Viền ảnh
 Nút "Viền ảnh" tạo vector viền từ ảnh bitmap (tách nền theo ngưỡng, làm mịn, lọc đốm, giữ/lấp lỗ, cách mép mm, góc Tròn/Nhọn). Mã nguồn: `src/ModContour.bas` (module riêng `ModContour`, vào bằng `OVC_Show`; form `frmOVContour1` dựng bằng `OVC_SetupUI`).
+
+## V20.15 - Chọn máy SignWorkPro / MyCut
+Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;MN4;TB25;...;CT1;`, gốc theo tâm mark, bỏ mark + mũi tên; chia pass = xuất nguyên HPGL Corel), không mark = cắt thường (`CR;IN;PA;`, gốc theo khung bao). Khớp từng byte với file mẫu MyCut; chưa thử trên máy thật. Form mới `frmOVTool19`.
