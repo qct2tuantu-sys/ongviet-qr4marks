@@ -37,3 +37,7 @@ Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;
 - Thanh "Nguong tach nen (Tolerance)" giong Dau Trau: CAO = lay nhieu hon (vung gan trang cung la vat the); mac dinh 215.
 - O "Xem den trang (Mask)": xem mask den/trang + duong vien do. Keo thanh truot -> xem truoc cap nhat NGAY (thoi gian thuc).
 - Form viền doi ten `frmOVContour4`. Cai thu cong: Import `src/ModContour.bas`, chay `OVC_SetupUI`.
+
+## V20.18 - Vien anh: doan thang khong con bi cong
+- Lam min giu gia tri o mep anh (duong thang cham mep khong bi co vao).
+- Doan nao cac diem day nam sat day cung (<= 1.2 px) thi giu THANG (tay nam Bezier nam tren day cung), khong bi phong thanh cung.
