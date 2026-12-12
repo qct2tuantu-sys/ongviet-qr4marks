@@ -99,3 +99,7 @@ LƯU Ý
       VBA Editor (Tools > Scripts > Script Editor) > chuột phải dự án OngVietQR4Marks
       > Import File > chọn file .bas > Debug > Compile > lưu.
       Sau đó chạy Module1.QR4Marks_SetupUI_V20 (Tools > Scripts > Run Script) để dựng lại form.
+
+V20.16 - ICON KHONG CON BI MAT
+  Icon nam san trong macro va tu ve lai moi lan mo Corel / mo bang QR4Marks.
+  Neu van thay icon macro mac dinh: chay Module1.QR4Marks_FixIcons_V20 (hoac bam nut QR4Marks mot lan).

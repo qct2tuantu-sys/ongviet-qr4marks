@@ -21,3 +21,10 @@ Nút "Viền ảnh" tạo vector viền từ ảnh bitmap (tách nền theo ngư
 
 ## V20.15 - Chọn máy SignWorkPro / MyCut
 Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;MN4;TB25;...;CT1;`, gốc theo tâm mark, bỏ mark + mũi tên; chia pass = xuất nguyên HPGL Corel), không mark = cắt thường (`CR;IN;PA;`, gốc theo khung bao). Khớp từng byte với file mẫu MyCut; chưa thử trên máy thật. Form mới `frmOVTool19`.
+
+## V20.16 - Sua dut loi mat icon thanh cong cu
+- Nguyen nhan: khi Corel nap lai workspace chi giu ID macro cua nut, mat icon + ten + tooltip -> hien icon "macro" mac dinh.
+- Icon nhung san trong macro (base64), tu ghi ra `%APPDATA%\OngViet\QR4Marks\icons` (khong con phu thuoc Downloads / thu muc GMS).
+- `QR4Marks_FixIcons_V20`: nhan dien nut theo ten macro/tooltip tren MOI thanh cong cu + Property bar, dat lai caption, tooltip, icon.
+- Chay tu dong khi Corel khoi dong (`ThisMacroStorage.GlobalMacroStorage_Start`) va moi lan mo bang QR4Marks. Chay tay: `Module1.QR4Marks_FixIcons_V20`.
+- Form doi ten `frmOVTool20`.
