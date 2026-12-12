@@ -63,6 +63,12 @@ Private g_MUn As Long
 Private g_IsVec As Boolean
 Private g_ShowMask As Boolean
 Private g_InRun As Boolean
+Private g_AlphaDbg As String
+Private g_HasAlpha As Boolean
+
+Public Function OVC_AlphaDbg() As String
+    OVC_AlphaDbg = g_AlphaDbg
+End Function
 
 ' ---------- tien ich chung ----------
 
@@ -134,13 +140,14 @@ Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal 
     Dim okW As Boolean
     Dim l As Double, t As Double, r As Double, b As Double
 
+    g_HasAlpha = False
     Set dd = doc
     pB = Environ$("TEMP") & "\ovqr_ct_blk.bmp"
     pW = Environ$("TEMP") & "\ovqr_ct_wht.bmp"
 
     On Error GoTo EH
     g_StepTxt = "alpha rect"
-    Set sr = dd.CreateShapeRange
+    Set sr = Application.CreateShapeRange
     sr.AddRange dd.SelectionRange
     l = sr.LeftX: t = sr.TopY: r = sr.RightX: b = sr.BottomY
     Set lyr = dd.ActiveLayer
@@ -148,7 +155,7 @@ Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal 
     rc.Outline.SetNoOutline
     rc.Fill.UniformColor.RGBAssign 0, 0, 0
     rc.OrderToBack
-    Set sel = dd.CreateShapeRange
+    Set sel = Application.CreateShapeRange
     sel.AddRange sr
     sel.Add rc
     sel.CreateSelection
@@ -162,7 +169,10 @@ Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal 
     rc.Delete
     Set rc = Nothing
     sr.CreateSelection
-    If Not (okB And okW) Then GoTo FIN
+    If Not (okB And okW) Then
+        g_AlphaDbg = "export fail okB=" & CStr(okB) & " okW=" & CStr(okW)
+        GoTo FIN
+    End If
 
     g_StepTxt = "alpha doc"
     If Not OVC_ReadBmp(pB) Then GoTo FIN
@@ -184,6 +194,7 @@ Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal 
         If dv > dmax Then dmax = dv
         If dmax > 128 Then nT = nT + 1
     Next i
+    g_AlphaDbg = "nT=" & CStr(nT) & " px=" & CStr(g_W * g_H) & " okB=" & CStr(okB) & " okW=" & CStr(okW)
     If nT * 500 < (g_W * g_H) Then
         OVC_CaptureAlpha = True   ' khong trong suot -> giu anh nen trang
         GoTo FIN
@@ -203,6 +214,7 @@ Private Function OVC_CaptureAlpha(ByVal doc As Object, ByVal pxW As Long, ByVal 
         g_Rgb(i + 1) = CByte(dmax)
         g_Rgb(i + 2) = CByte(dmax)
     Next i
+    g_HasAlpha = True
     OVC_CaptureAlpha = True
 FIN:
     On Error Resume Next
@@ -212,6 +224,7 @@ FIN:
     Kill pW
     Exit Function
 EH:
+    g_AlphaDbg = "ERR " & CStr(Err.Number) & " " & Err.Description & " @ " & g_StepTxt
     OVC_CaptureAlpha = False
     Resume FIN
 End Function
@@ -627,14 +640,22 @@ Private Sub OVC_BuildMask(ByVal tol As Long, ByVal smooth As Long, ByVal minSize
     Next y
     ' dong cac ke ho cua vien (dilate -> erode) de vung ben trong khep kin, roi lap lo o buoc duoi
     g_StepTxt = "dong ke ho"
-    rc = CLng(1.5 * sc)
-    If rc < 1 Then rc = 1
-    If rc > 4 Then rc = 4
-    OVC_CloseMask g_Mask, g_W, g_H, rc
+    If g_HasAlpha Then
+        rc = 0   ' mat na alpha da sach, khong dong ke ho (tranh dinh cac hinh sat nhau)
+    Else
+        rc = CLng(1.5 * sc)
+        If rc < 1 Then rc = 1
+        If rc > 4 Then rc = 4
+        OVC_CloseMask g_Mask, g_W, g_H, rc
+    End If
     Erase dmap
 
     g_StepTxt = "lam min"
-    r = CLng(smooth / 100# * 4# * sc)
+    If g_HasAlpha Then
+        r = CLng(smooth / 100# * 1.5 * sc)
+    Else
+        r = CLng(smooth / 100# * 4# * sc)
+    End If
     If r > 0 Then
         ReDim f(0 To n - 1)
         For i = 0 To n - 1
