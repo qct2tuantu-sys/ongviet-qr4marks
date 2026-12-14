@@ -47,3 +47,8 @@ Hàng "Máy:" ngay dưới ô Mã. MyCut: có mark = cắt bế (header `CR;SC1;
 - Anh trong suot: khong "dong ke ho", lam min nhe hon -> cac sticker sat nhau khong bi dinh thanh khoi.
 - Do phan giai xem truoc 600 px, ap dung 1400 px (truoc: 400 / 900).
 - Da thu: to sticker 10 hinh -> vien bam sat tung hinh nhu Dau Trau.
+
+## V20.20 - Sua loi nap Module1 + icon tu dung sau khi mo lai Corel
+- Loi "An error occurred while loading 'Module1'": VBA khong nap lai duoc module chua khoi base64 icon rat lon tu file `.gms`. Da bo khoi base64 (`QR4Marks_Ico_*`, `DecodeB64`); icon doc tu file `.ico` (`installer/ovqr_*.ico`, `CAI_DAT.bat` chep vao thu muc GMS; macro chep tiep sang `%APPDATA%\OngViet\QR4Marks\icons\ovqr_<ten>_v3.ico`).
+- Icon da bi mat sau khi Corel khoi dong vi thanh cong cu dung sau macro Start: `QR4Marks_FixIcons_V20` tu dat timer (user32 SetTimer) chay lai sau 6s/14s/22s. Chay tay: `QR4Marks_FixIconsNow_V20`.
+- Nhat ky: `Downloads\qr4marks_fix.log`. Kiem tra: khoi dong lai Corel -> log `fixed=15`, 9 nut dung icon.

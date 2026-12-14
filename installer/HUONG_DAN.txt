@@ -102,7 +102,7 @@ LƯU Ý
 
 V20.16 - ICON KHONG CON BI MAT
   Icon nam san trong macro va tu ve lai moi lan mo Corel / mo bang QR4Marks.
-  Neu van thay icon macro mac dinh: chay Module1.QR4Marks_FixIcons_V20 (hoac bam nut QR4Marks mot lan).
+  Neu van thay icon macro mac dinh: chay Module1.QR4Marks_FixIconsNow_V20 (hoac bam nut QR4Marks mot lan).
 
 V20.17 - VIEN ANH THONG MINH
   Vector -> contour truc tiep (Weld + Contour). Anh -> tu chuyen den trang de tach nen.
@@ -111,3 +111,12 @@ V20.17 - VIEN ANH THONG MINH
 V20.18 - VIEN ANH: doan chan/doan thang giu thang, khong con phong cong.
 
 V20.19 - VIEN ANH: anh nen trong suot (sticker/PNG) bam sat tung hinh, doc kenh alpha.
+
+V20.20 - SUA LOI "An error occurred while loading 'Module1'" + ICON LUON DUNG SAU KHI MO LAI COREL
+  Nguyen nhan: khoi base64 icon rat lon trong Module1 lam VBA khong nap lai duoc module tu file .gms
+  (mat cac ham QR4Marks_Ico_* -> loi bien dich, icon ve mac dinh).
+  Cach sua: bo han base64; icon la file .ico (CAI_DAT.bat chep vao thu muc GMS, macro tu chep sang
+  %APPDATA%\OngViet\QR4Marks\icons\ovqr_<ten>_v3.ico).
+  Corel dung thanh cong cu sau khi macro Start chay -> macro tu chay lai FixIcons sau 6s, 14s, 22s.
+  Chay tay neu can: Tools > Scripts > Run Script > QR4Marks_FixIconsNow_V20.
+  Nhat ky debug: Downloads\qr4marks_fix.log (xoa tu do cung duoc).
